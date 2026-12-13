@@ -73,7 +73,7 @@ export const optionStyles = css`
  */
 export const selectStyles = css`
   :host {
-    --_height: 32px;
+    --_height: ${token('control.height.md')};
     --_padding-x: ${token('control.paddingX.md')};
     --_font-size: ${token('font.size.sm')};
     --_radius: ${token('shape.radius.control')};
@@ -115,11 +115,11 @@ export const selectStyles = css`
     align-items: center;
     justify-content: space-between;
     gap: ${token('spacing.sm')};
-    min-height: var(--_height);
+    min-height: var(--k-select-height, var(--_height));
     padding-inline: var(--_padding-x);
     border-radius: var(--_radius);
     border: 2px solid var(--_border);
-    background: transparent;
+    background: var(--k-select-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};
     font-family: ${token('font.family.sans')};
     font-size: var(--_font-size);
@@ -163,7 +163,7 @@ export const selectStyles = css`
 
   .combobox:disabled {
     cursor: default;
-    background: transparent;
+    background: ${token('color.control.disabled')};
     color: ${token('color.fg.disabled')};
     --_border: ${token('color.stroke.default')};
   }
