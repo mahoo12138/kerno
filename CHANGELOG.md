@@ -18,6 +18,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Internationalization (`@kerno/core`)**: every built-in string comes from a message table and follows the nearest `lang` attribute (crossing shadow roots; English by default). `registerLocale()` adds or overrides locales; `@kerno/core/locales/zh-CN` ships Simplified Chinese. `LocalizeController` (`term`, `date`, `number`) and `setLabels()` let custom components do the same. Month/weekday names and data-grid counts use `Intl`. See `docs/i18n.md`.
 - **`--k-scrollbar-width`**: set on `<html>` while an overlay locks page scrolling, so fixed-position UI can offset itself by the hidden scrollbar.
 - **`LazyShapeOutlineController` / `loadShapeOutline()` (`@kerno/effects/shape/lazy`)**: loads the shape-outline renderer on demand. Call `loadShapeOutline()` at startup when the first paint already uses non-rounded shapes.
+- **Data visualization components (`@kerno/components`)**:
+  - **`<k-bar-chart>` (`KBarChart`)**: zero-dependency SVG bar chart supporting `vertical` / `horizontal` orientations, `stacked` / `grouped` modes, multi-series legend toggling, gridlines, interactive tooltips, and `k-bar-click` / `k-bar-hover` events.
+  - **`<k-distribution-bar>` (`KDistributionBar`)**: horizontal segmented proportion bar with legend, percentages, custom `valueFormatter`, and `k-segment-click` / `k-segment-hover` events.
+  - **`<k-sparkline>` (`KSparkline`)**: compact inline trend chart supporting `line`, `area`, and `bars` variants with per-point color/label metadata.
+- **`setExtraStyles()` (`@kerno/core`) & `cellStyles` (`<k-table>`, `<k-data-grid>`)**: allows adopting custom stylesheets into a table or data-grid shadow root so DOM nodes returned from `column.render` can be styled cleanly without inline styles.
+- **Built-in icons (`@kerno/primitives`)**: added `edit`, `refresh`, and `external` to the default icon registry.
 
 ### Fixed
 
@@ -35,6 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Locking page scroll pads the body by the hidden scrollbar's width, so the page no longer shifts sideways (skipped with `scrollbar-gutter: stable`).
   - `autoPosition` (and `k-select`'s popup) coalesce scroll/resize updates into one animation frame, batching all overlays' layout reads before their writes.
 - **Core update scheduling**: `requestUpdate()` called from `update()`, `updated()` or a controller's `hostUpdated()` is no longer silently dropped, and `updateComplete` now waits for such follow-up cycles.
+- **`<k-form-field>` layout**: slotted form controls (`k-input`, `k-select`, `k-textarea`, `k-number-input`, native inputs, etc.) now stretch to 100% width inside `.control` by default.
 
 ### Changed
 
