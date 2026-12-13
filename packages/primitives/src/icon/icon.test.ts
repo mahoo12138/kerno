@@ -16,6 +16,9 @@ afterEach(() => {
 describe('<k-icon>', () => {
   it('renders built-in icons as decorative by default and exposes role="img" when label is provided', async () => {
     expect(hasIcon('check')).toBe(true);
+    expect(hasIcon('edit')).toBe(true);
+    expect(hasIcon('refresh')).toBe(true);
+    expect(hasIcon('external')).toBe(true);
     expect(listIcons()).toContain('search');
 
     const el = await mount('<k-icon name="check"></k-icon>');

@@ -55,6 +55,11 @@ const BUILTIN_ICONS: Readonly<Record<string, string>> = {
   pipette:
     '<path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M10.6 2.6l2.8 2.8-1.6 1.6-2.8-2.8 1.6-1.6zM9.2 4.4l2.4 2.4-5.4 5.4-3.2.8.8-3.2 5.4-5.4z"/>',
   star: '<path fill="currentColor" d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.1l-3.9 2.2.9-4.3-3.3-3 4.4-.5z"/>',
+  edit: '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M10.8 2.5l2.7 2.7-7.7 7.7-3.3.7.7-3.3z"/>',
+  refresh:
+    '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M13.4 3.5v3.2h-3.2M2.6 12.5V9.3h3.2M3.3 6.2a5.3 5.3 0 019.4-1.2l.7.9M12.7 9.8a5.3 5.3 0 01-9.4 1.2l-.7-.9"/>',
+  external:
+    '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="M9.5 2.5h4v4M13.2 2.8L7.5 8.5M11.5 9.2v3.3a1 1 0 01-1 1h-7a1 1 0 01-1-1v-7a1 1 0 011-1h3.3"/>',
 };
 
 const registry = new Map<string, string>(Object.entries(BUILTIN_ICONS));
