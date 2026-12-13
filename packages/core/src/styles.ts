@@ -52,29 +52,53 @@ export function css(strings: TemplateStringsArray, ...values: CSSValue[]): Kerno
 /** Wraps an arbitrary string as CSS. The caller is responsible for its safety. */
 export const unsafeCSS = (cssText: string): KernoCSS => new KernoCSS(cssText);
 
-export type CSSInput = KernoCSS | readonly CSSInput[];
+export type CSSInput = KernoCSS | CSSStyleSheet | readonly CSSInput[];
 
-export function flattenStyles(styles: CSSInput | undefined): KernoCSS[] {
+export type ExtraCSSInput = CSSInput;
+
+export function flattenStyles(styles: CSSInput | null | undefined): (KernoCSS | CSSStyleSheet)[] {
   if (!styles) return [];
   return Array.isArray(styles)
     ? (styles as CSSInput[]).flatMap(flattenStyles)
-    : [styles as KernoCSS];
+    : [styles as KernoCSS | CSSStyleSheet];
 }
 
 /** Applies styles to a shadow root, falling back to `<style>` elements. */
-export function adoptStyles(root: ShadowRoot, styles: CSSInput | undefined): void {
+export function adoptStyles(
+  root: ShadowRoot,
+  styles: CSSInput | null | undefined,
+  extra = false,
+): void {
   const list = flattenStyles(styles);
   if (list.length === 0) return;
   if (supportsAdoptedStyleSheets) {
-    root.adoptedStyleSheets = [
-      ...root.adoptedStyleSheets,
-      ...list.map((s) => s.styleSheet as CSSStyleSheet),
-    ];
+    const sheets = list
+      .map((s) => (s instanceof KernoCSS ? s.styleSheet : s))
+      .filter((s): s is CSSStyleSheet => s !== undefined);
+    root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
     return;
   }
   for (const s of list) {
-    const style = document.createElement('style');
-    style.textContent = s.cssText;
-    root.append(style);
+    if (s instanceof KernoCSS) {
+      const style = document.createElement('style');
+      if (extra) style.dataset.kExtra = '';
+      style.textContent = s.cssText;
+      root.append(style);
+    }
   }
+}
+
+/** Replaces dynamic instance-level stylesheets while preserving base component styles. */
+export function setExtraStyles(
+  root: ShadowRoot,
+  baseStyles: CSSInput | undefined,
+  extraStyles: ExtraCSSInput | null | undefined,
+): void {
+  if (supportsAdoptedStyleSheets) {
+    root.adoptedStyleSheets = [];
+    adoptStyles(root, baseStyles);
+  } else {
+    root.querySelectorAll('style[data-k-extra]').forEach((el) => el.remove());
+  }
+  adoptStyles(root, extraStyles, true);
 }

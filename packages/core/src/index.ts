@@ -14,7 +14,16 @@ export {
   type PropertyOptions,
   type PropertyType,
 } from './properties.js';
-export { css, unsafeCSS, adoptStyles, KernoCSS, type CSSInput, type CSSValue } from './styles.js';
+export {
+  css,
+  unsafeCSS,
+  adoptStyles,
+  setExtraStyles,
+  KernoCSS,
+  type CSSInput,
+  type CSSValue,
+  type ExtraCSSInput,
+} from './styles.js';
 export { define } from './define.js';
 export { emit, isComposing, type EmitOptions } from './events.js';
 export {
