@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
 
 - **`AriaForwardingController` (`@kerno/core`)**: forwards a host's `aria-label`, `aria-labelledby`, `aria-describedby`, `aria-description` and associated `<label for>` elements to the focusable element inside its shadow root (ARIA element reflection, with a copied-text fallback).
