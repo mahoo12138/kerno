@@ -39,3 +39,6 @@ import './hover-card/define.js';
 import './loading-overlay/define.js';
 import './spoiler/define.js';
 import './copy-button/define.js';
+import './bar-chart/define.js';
+import './distribution-bar/define.js';
+import './sparkline/define.js';

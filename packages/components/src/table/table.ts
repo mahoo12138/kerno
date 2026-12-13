@@ -1,4 +1,12 @@
-import { KernoElement, LocalizeController, emit, prop, type PropertyValues } from '@kerno/core';
+import {
+  KernoElement,
+  LocalizeController,
+  emit,
+  prop,
+  setExtraStyles,
+  type ExtraCSSInput,
+  type PropertyValues,
+} from '@kerno/core';
 import { getIcon } from '@kerno/primitives/icon';
 import { tableStyles } from './table.styles.js';
 
@@ -57,6 +65,8 @@ export class KTable<
   @prop({ reflect: true }) accessor filter = '';
   @prop({ type: Boolean, reflect: true, attribute: 'sticky-header' }) accessor stickyHeader = false;
   @prop({ reflect: true, attribute: 'empty-text' }) accessor emptyText = '';
+  /** Optional stylesheets adopted into the shadow root for styling DOM nodes returned by `column.render`. */
+  @prop({ attribute: false }) accessor cellStyles: ExtraCSSInput | null = null;
 
   #thead!: HTMLTableSectionElement;
   #tbody!: HTMLTableSectionElement;
@@ -72,7 +82,17 @@ export class KTable<
     this.#tbody = this.renderRoot.querySelector('tbody') as HTMLTableSectionElement;
   }
 
-  protected override update(_changed: PropertyValues): void {
+  protected override update(changed: PropertyValues): void {
+    if (
+      changed.has('cellStyles') &&
+      (this.cellStyles !== null || changed.get('cellStyles') !== undefined)
+    ) {
+      setExtraStyles(
+        this.renderRoot,
+        (this.constructor as typeof KernoElement).styles,
+        this.cellStyles,
+      );
+    }
     const rows = this.#visibleRows();
     this.#renderHead(rows);
     this.#renderBody(rows);

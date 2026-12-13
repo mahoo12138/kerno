@@ -4,6 +4,8 @@ import {
   emit,
   isServer,
   prop,
+  setExtraStyles,
+  type ExtraCSSInput,
   type PropertyValues,
 } from '@kerno/core';
 import { getIcon } from '@kerno/primitives/icon';
@@ -73,6 +75,8 @@ export class KDataGrid<
   @prop({ type: Boolean, reflect: true }) accessor striped = true;
   @prop({ type: Boolean, attribute: 'show-footer', reflect: true }) accessor showFooter = true;
   @prop({ reflect: true, attribute: 'empty-text' }) accessor emptyText = '';
+  /** Optional stylesheets adopted into the shadow root for styling DOM nodes returned by `column.render`. */
+  @prop({ attribute: false }) accessor cellStyles: ExtraCSSInput | null = null;
 
   #viewport!: HTMLDivElement;
   #header!: HTMLDivElement;
@@ -142,6 +146,16 @@ export class KDataGrid<
   }
 
   protected override update(changed: PropertyValues): void {
+    if (
+      changed.has('cellStyles') &&
+      (this.cellStyles !== null || changed.get('cellStyles') !== undefined)
+    ) {
+      setExtraStyles(
+        this.renderRoot,
+        (this.constructor as typeof KernoElement).styles,
+        this.cellStyles,
+      );
+    }
     if (
       changed.has('data') ||
       changed.has('columns') ||

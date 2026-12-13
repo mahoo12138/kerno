@@ -26,6 +26,35 @@ export const formFieldStyles = css`
     display: none;
   }
 
+  .control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    width: 100%;
+  }
+
+  ::slotted(k-input),
+  ::slotted(k-select),
+  ::slotted(k-textarea),
+  ::slotted(k-number-input),
+  ::slotted(k-autocomplete),
+  ::slotted(k-date-picker),
+  ::slotted(k-time-picker),
+  ::slotted(k-cascader),
+  ::slotted(k-multi-select),
+  ::slotted(k-tags-input),
+  ::slotted(k-color-input),
+  ::slotted(k-slider),
+  ::slotted(k-range-slider),
+  ::slotted(k-upload),
+  ::slotted(input:not([type='checkbox']):not([type='radio'])),
+  ::slotted(select),
+  ::slotted(textarea) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
   .required-mark {
     color: ${token('color.status.danger.fg')};
     margin-inline-start: 2px;

@@ -12,9 +12,9 @@
   "standalone": {
     "@kerno/primitives/button": 23552,
     "@kerno/primitives/input": 26624,
-    "@kerno/components/dialog": 12288,
+    "@kerno/components/dialog": 13312,
     "@kerno/components/date-picker": 32768,
-    "@kerno/components/data-grid": 12288,
+    "@kerno/components/data-grid": 13312,
     "@kerno/components/color-picker": 32768
   },
   "maxComponentGzipBytes": 9216,

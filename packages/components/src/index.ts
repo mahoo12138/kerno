@@ -39,3 +39,6 @@ export * from './hover-card/index.js';
 export * from './loading-overlay/index.js';
 export * from './spoiler/index.js';
 export * from './copy-button/index.js';
+export * from './bar-chart/index.js';
+export * from './distribution-bar/index.js';
+export * from './sparkline/index.js';

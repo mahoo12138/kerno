@@ -90,6 +90,9 @@ const EXPECTED_CUSTOM_ELEMENTS = [
   'k-loading-overlay',
   'k-spoiler',
   'k-copy-button',
+  'k-bar-chart',
+  'k-distribution-bar',
+  'k-sparkline',
 ] as const;
 
 describe('Kerno custom element registry parity', () => {

@@ -1,3 +1,4 @@
+import { css } from '@kerno/core';
 import { generateTokensCss } from '@kerno/tokens';
 import '@kerno/primitives/define';
 import { userEvent } from 'vitest/browser';
@@ -328,5 +329,71 @@ describe('Phase 5 Data Display & Form Field (<k-card>, <k-progress>, <k-skeleton
     await field.updateComplete;
     const errorText = field.shadowRoot!.querySelector('[part="error"]')!.textContent ?? '';
     expect(errorText.length).toBeGreaterThan(0);
+  });
+
+  it('stretches slotted input controls to full <k-form-field> width while keeping <k-switch> compact and honoring outer overrides', async () => {
+    document.body.innerHTML = `
+      <div style="width: 480px">
+        <k-form-field id="f-in" label="Host">
+          <k-input id="c-in"></k-input>
+        </k-form-field>
+        <k-form-field id="f-sw" label="Enabled">
+          <k-switch id="c-sw">Active</k-switch>
+        </k-form-field>
+        <k-form-field id="f-custom" label="Port">
+          <k-input id="c-custom" style="width: 220px"></k-input>
+        </k-form-field>
+      </div>
+    `;
+    const cIn = document.getElementById('c-in')!;
+    const cSw = document.getElementById('c-sw')!;
+    const cCustom = document.getElementById('c-custom')!;
+    await Promise.all([
+      (document.getElementById('f-in') as KFormField).updateComplete,
+      (document.getElementById('f-sw') as KFormField).updateComplete,
+      (document.getElementById('f-custom') as KFormField).updateComplete,
+    ]);
+
+    expect(Math.round(cIn.getBoundingClientRect().width)).toBe(480);
+    expect(cSw.getBoundingClientRect().width).toBeLessThan(200);
+    expect(Math.round(cCustom.getBoundingClientRect().width)).toBe(220);
+  });
+
+  it('adopts cellStyles into <k-table> shadow root for custom column.render nodes', async () => {
+    document.body.innerHTML = `<k-table></k-table>`;
+    const table = document.querySelector('k-table') as KTable<{ host: string }>;
+    table.cellStyles = css`
+      .cell-flex {
+        display: flex;
+        gap: 14px;
+      }
+    `;
+    table.columns = [
+      {
+        key: 'host',
+        title: 'Host',
+        render: (val) => {
+          const box = document.createElement('div');
+          box.className = 'cell-flex';
+          const a = document.createElement('span');
+          a.textContent = String(val);
+          const b = document.createElement('span');
+          b.textContent = 'badge';
+          box.append(a, b);
+          return box;
+        },
+      },
+    ];
+    table.data = [{ host: 'git.example.com' }];
+    await table.updateComplete;
+
+    const rendered = table.shadowRoot!.querySelector('.cell-flex') as HTMLElement;
+    expect(getComputedStyle(rendered).display).toBe('flex');
+    expect(getComputedStyle(rendered).columnGap).toBe('14px');
+
+    table.cellStyles = null;
+    await table.updateComplete;
+    const afterClear = table.shadowRoot!.querySelector('.cell-flex') as HTMLElement;
+    expect(getComputedStyle(afterClear).display).toBe('block');
   });
 });
