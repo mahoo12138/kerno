@@ -74,7 +74,16 @@ export class KFormField extends KernoElement {
     this.#requiredMark.hidden = !this.label || !isRequired;
     this.#helpEl.textContent = this.help;
     if (this.#autoError && control) {
-      this.#autoError = control.validationMessage || this.#localize.term('invalidValue');
+      const invalidTarget =
+        control.tagName === 'K-INPUT-GROUP'
+          ? this.#getValidationTargets().find((t) =>
+              t instanceof FormAssociatedElement
+                ? t.hasAttribute('data-user-invalid')
+                : Boolean(t.validity && !t.validity.valid),
+            )
+          : control;
+      this.#autoError =
+        invalidTarget?.validationMessage || this.#localize.term('invalidValue');
     }
     this.#errorEl.textContent = this.error || this.#autoError;
   }
@@ -90,24 +99,50 @@ export class KFormField extends KernoElement {
     return (el as HTMLElement) ?? null;
   }
 
+  #getValidationTargets(): Array<
+    HTMLElement & {
+      validationMessage?: string;
+      validity?: ValidityState;
+    }
+  > {
+    const control = this.#getControl();
+    if (!control) return [];
+    if (control.tagName === 'K-INPUT-GROUP') {
+      return Array.from(control.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement && !el.hasAttribute('data-addon'),
+      );
+    }
+    return [control];
+  }
+
   #syncControl(): void {
     const control = this.#getControl();
-    if (control && this.required) {
+    if (control && this.required && control.tagName !== 'K-INPUT-GROUP') {
       control.setAttribute('required', '');
       if ('required' in control) control.required = true;
     }
   }
 
   #onControlValidationEvent = (event: Event): void => {
-    const control = this.#getControl();
-    if (!control) return;
-    const isInvalid =
-      event.type === 'invalid' ||
-      (control instanceof FormAssociatedElement
-        ? control.hasAttribute('data-user-invalid')
-        : Boolean(control.validity && !control.validity.valid));
+    const targets = this.#getValidationTargets();
+    if (targets.length === 0) return;
+
     const fallback = this.#localize.term('invalidValue');
-    this.#autoError = isInvalid ? control.validationMessage || fallback : '';
+    if (event.type === 'invalid') {
+      const src = event.target as
+        | (HTMLElement & { validationMessage?: string })
+        | null;
+      this.#autoError = src?.validationMessage || fallback;
+      this.#errorEl.textContent = this.error || this.#autoError;
+      return;
+    }
+
+    const firstInvalid = targets.find((target) =>
+      target instanceof FormAssociatedElement
+        ? target.hasAttribute('data-user-invalid')
+        : Boolean(target.validity && !target.validity.valid),
+    );
+    this.#autoError = firstInvalid ? firstInvalid.validationMessage || fallback : '';
     this.#errorEl.textContent = this.error || this.#autoError;
   };
 }

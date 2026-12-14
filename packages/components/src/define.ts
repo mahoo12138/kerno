@@ -10,6 +10,7 @@ import './skeleton/define.js';
 import './empty-state/define.js';
 import './table/define.js';
 import './form-field/define.js';
+import './input-group/define.js';
 import './scrollbar/define.js';
 import './tile/define.js';
 import './alert/define.js';
