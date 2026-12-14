@@ -80,7 +80,7 @@ export const selectStyles = css`
 
     display: inline-flex;
     vertical-align: middle;
-    min-width: 180px;
+    min-width: min(180px, 100%);
   }
 
   :host([hidden]) {
@@ -112,6 +112,8 @@ export const selectStyles = css`
     box-sizing: border-box;
     display: inline-flex;
     flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
     align-items: center;
     justify-content: space-between;
     gap: ${token('spacing.sm')};
@@ -123,6 +125,7 @@ export const selectStyles = css`
     color: ${token('color.fg.default')};
     font-family: ${token('font.family.sans')};
     font-size: var(--_font-size);
+    line-height: ${token('font.lineHeight.tight')};
     cursor: pointer;
     user-select: none;
     transition:
@@ -177,6 +180,10 @@ export const selectStyles = css`
   .display {
     position: relative;
     z-index: 2;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .display.placeholder {
@@ -187,6 +194,7 @@ export const selectStyles = css`
     position: relative;
     z-index: 2;
     display: inline-flex;
+    flex-shrink: 0;
     width: 12px;
     height: 12px;
     color: ${token('color.fg.secondary')};

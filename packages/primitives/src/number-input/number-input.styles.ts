@@ -21,7 +21,7 @@ export const numberInputStyles = css`
 
     display: inline-flex;
     vertical-align: middle;
-    min-width: 140px;
+    min-width: min(140px, 100%);
     font-family: ${token('font.family.sans')};
   }
 
@@ -52,6 +52,8 @@ export const numberInputStyles = css`
     box-sizing: border-box;
     display: inline-flex;
     flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
     align-items: stretch;
     min-height: var(--k-number-input-height, var(--_height));
     border: 2px solid var(--_border);
