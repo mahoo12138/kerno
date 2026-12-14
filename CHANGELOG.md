@@ -4,6 +4,22 @@ All notable changes to Kerno are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and all `@kerno/*` packages follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-14
+
+### Features
+
+- feat(components): add k-input-group compact composite input container (`ac4de5a`)
+
+### Fixes
+
+- fix(primitives,components): prevent form controls from overflowing narrow containers (`8a1ce6d`)
+- fix(primitives): align k-select height token and trigger background with k-input (`70ef4e3`)
+
+### Maintenance
+
+- Merge branch 'feat/input-group' (`2d62ee7`)
+- Merge branch 'fix/form-control-sizing' (`8334202`)
+
 ## [Unreleased]
 
 ## [0.2.0] - 2026-12-13
