@@ -30,7 +30,7 @@ export const inputStyles = css`
 
     display: inline-flex;
     vertical-align: middle;
-    min-width: 180px;
+    min-width: min(180px, 100%);
   }
 
   :host([hidden]) {
@@ -66,6 +66,8 @@ export const inputStyles = css`
     box-sizing: border-box;
     display: inline-flex;
     flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
     align-items: center;
     gap: var(--k-input-gap, ${token('spacing.xs')});
     min-height: var(--k-input-height, var(--_height));

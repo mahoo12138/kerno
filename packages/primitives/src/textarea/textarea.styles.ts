@@ -24,7 +24,7 @@ export const textareaStyles = css`
     flex-direction: column;
     gap: 4px;
     vertical-align: middle;
-    min-width: 220px;
+    min-width: min(220px, 100%);
     width: 100%;
     font-family: ${token('font.family.sans')};
   }
@@ -54,6 +54,7 @@ export const textareaStyles = css`
     box-sizing: border-box;
     display: flex;
     width: 100%;
+    min-width: 0;
     border: 2px solid var(--_border);
     border-radius: var(--k-textarea-radius, var(--_radius));
     background: var(--k-textarea-bg, ${token('color.bg.layer')});

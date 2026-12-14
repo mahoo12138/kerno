@@ -52,6 +52,7 @@ export const formFieldStyles = css`
   ::slotted(select),
   ::slotted(textarea) {
     width: 100%;
+    min-width: 0;
     box-sizing: border-box;
   }
 
