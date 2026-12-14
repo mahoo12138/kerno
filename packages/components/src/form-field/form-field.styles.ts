@@ -35,6 +35,7 @@ export const formFieldStyles = css`
   }
 
   ::slotted(k-input),
+  ::slotted(k-input-group),
   ::slotted(k-select),
   ::slotted(k-textarea),
   ::slotted(k-number-input),

@@ -48,6 +48,7 @@ const EXPECTED_CUSTOM_ELEMENTS = [
   'k-empty-state',
   'k-table',
   'k-form-field',
+  'k-input-group',
   'k-scrollbar',
   'k-scroll-view',
   'k-tile',

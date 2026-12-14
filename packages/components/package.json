@@ -162,6 +162,16 @@
       "source": "./src/form-field/define.ts",
       "default": "./dist/form-field/define.js"
     },
+    "./input-group": {
+      "types": "./dist/input-group/index.d.ts",
+      "source": "./src/input-group/index.ts",
+      "default": "./dist/input-group/index.js"
+    },
+    "./input-group/define": {
+      "types": "./dist/input-group/define.d.ts",
+      "source": "./src/input-group/define.ts",
+      "default": "./dist/input-group/define.js"
+    },
     "./scrollbar": {
       "types": "./dist/scrollbar/index.d.ts",
       "source": "./src/scrollbar/index.ts",

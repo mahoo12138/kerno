@@ -119,7 +119,7 @@ export const selectStyles = css`
     gap: ${token('spacing.sm')};
     min-height: var(--k-select-height, var(--_height));
     padding-inline: var(--_padding-x);
-    border-radius: var(--_radius);
+    border-radius: var(--k-select-radius, var(--_radius));
     border: 2px solid var(--_border);
     background: var(--k-select-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};

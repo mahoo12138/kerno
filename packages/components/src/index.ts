@@ -10,6 +10,7 @@ export * from './skeleton/index.js';
 export * from './empty-state/index.js';
 export * from './table/index.js';
 export * from './form-field/index.js';
+export * from './input-group/index.js';
 export * from './scrollbar/index.js';
 export * from './tile/index.js';
 export * from './alert/index.js';
