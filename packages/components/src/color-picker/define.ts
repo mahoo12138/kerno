@@ -1,4 +1,7 @@
 import { define } from '@kerno/core';
+import '@kerno/primitives/button/define';
+import '@kerno/primitives/input/define';
+import '@kerno/primitives/number-input/define';
 import { KColorInput, KColorPicker } from './color-picker.js';
 
 define('k-color-picker', KColorPicker);

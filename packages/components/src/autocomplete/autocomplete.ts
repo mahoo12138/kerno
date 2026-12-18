@@ -13,6 +13,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { getIcon } from '@kerno/primitives/icon';
@@ -104,6 +105,7 @@ export class KAutocomplete extends FormAssociatedElement {
   #wasOpen = false;
   #stopPosition: (() => void) | null = null;
   #exitAnim: MotionHandle | null = null;
+  #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
 
@@ -128,6 +130,8 @@ export class KAutocomplete extends FormAssociatedElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
     this.#cleanupOverlay(false);
   }
 
@@ -232,6 +236,7 @@ export class KAutocomplete extends FormAssociatedElement {
       }
     });
 
+    this.#cleanupTactile = attachDelegatedTactile(this.#listbox, '.option');
     this.#readSlottedOptions();
   }
 
@@ -326,7 +331,7 @@ export class KAutocomplete extends FormAssociatedElement {
     this.#listbox.style.minWidth = `${Math.round(this.#base.getBoundingClientRect().width)}px`;
     this.#stopPosition = autoPosition(this.#base, this.#listbox, {
       placement: 'bottom-start',
-      offset: 4,
+      offset: 6,
     });
     overlayManager.add({
       id: this.#overlayId,
@@ -405,15 +410,42 @@ export class KAutocomplete extends FormAssociatedElement {
       else if (firstEnabled === -1) firstEnabled = index;
       if (isSelected && !opt.disabled) selectedIndex = index;
 
+      const body = document.createElement('span');
+      body.className = 'opt-body';
+
       const labelEl = document.createElement('span');
-      labelEl.textContent = opt.label;
-      el.append(labelEl);
+      labelEl.className = 'opt-label';
+      const trimmedQ = query.trim();
+      const matchIdx = trimmedQ ? opt.label.toLowerCase().indexOf(trimmedQ.toLowerCase()) : -1;
+      if (matchIdx !== -1) {
+        if (matchIdx > 0) labelEl.append(opt.label.slice(0, matchIdx));
+        const mark = document.createElement('mark');
+        mark.className = 'match';
+        mark.textContent = opt.label.slice(matchIdx, matchIdx + trimmedQ.length);
+        labelEl.append(mark);
+        if (matchIdx + trimmedQ.length < opt.label.length) {
+          labelEl.append(opt.label.slice(matchIdx + trimmedQ.length));
+        }
+      } else {
+        labelEl.textContent = opt.label;
+      }
+      body.append(labelEl);
 
       if (opt.description) {
         const descEl = document.createElement('span');
         descEl.className = 'opt-desc';
         descEl.textContent = opt.description;
-        el.append(descEl);
+        body.append(descEl);
+      }
+
+      el.append(body);
+
+      if (isSelected) {
+        const check = document.createElement('span');
+        check.className = 'opt-check';
+        check.setAttribute('aria-hidden', 'true');
+        check.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('check') ?? ''}</svg>`;
+        el.append(check);
       }
 
       this.#listbox.append(el);

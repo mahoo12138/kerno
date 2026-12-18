@@ -6,6 +6,7 @@ import {
   setLabels,
   type PropertyValues,
 } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { treeItemStyles, treeStyles } from './tree.styles.js';
 
@@ -39,7 +40,7 @@ export interface TreeLoadDetail {
  *
  * @csspart row - Focusable treeitem row.
  * @csspart toggle - Expand/collapse chevron button.
- * @csspart checkbox - Inline Fluent checkbox (visible when parent `<k-tree checkable>`).
+ * @csspart checkbox - Inline checkbox (visible when parent `<k-tree checkable>`).
  * @csspart label - Node label text.
  * @csspart children - Child branch group (`role="group"`).
  */
@@ -69,6 +70,7 @@ export class KTreeItem extends KernoElement {
   #labelSlot!: HTMLSlotElement;
   #labelFallback!: HTMLSpanElement;
   #childSlot!: HTMLSlotElement;
+  #cleanupTactile: (() => void) | null = null;
 
   /** Direct child `<k-tree-item>` elements. */
   get childItems(): KTreeItem[] {
@@ -84,6 +86,12 @@ export class KTreeItem extends KernoElement {
   override connectedCallback(): void {
     super.connectedCallback();
     emit(this, 'k-tree-structure-change', undefined, { bubbles: true, composed: true });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
   }
 
   /** Whether this node is a branch (has children or is lazy). */
@@ -116,6 +124,13 @@ export class KTreeItem extends KernoElement {
     this.#labelFallback = this.renderRoot.querySelector('.label-fallback') as HTMLSpanElement;
     this.#childSlot = this.renderRoot.querySelector('slot:not([name])') as HTMLSlotElement;
 
+    this.#cleanupTactile = attachTactileFeedback(this.#row, {
+      maxTilt: 3,
+      pressScale: 0.982,
+      rippleColor: 'var(--k-color-accent-default, currentColor)',
+      isDisabled: () => this.disabled,
+    });
+
     this.#iconSlot.addEventListener('slotchange', () => {
       this.#iconSlot.parentElement?.classList.toggle(
         'has-content',
@@ -128,12 +143,14 @@ export class KTreeItem extends KernoElement {
       emit(this, 'k-tree-structure-change', undefined, { bubbles: true, composed: true });
     });
 
+    this.#toggle.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.#toggle.addEventListener('click', (e) => {
       e.stopPropagation();
       if (this.disabled || !this.isBranch) return;
       emit(this, 'k-tree-item-toggle', { item: this }, { bubbles: true, composed: true });
     });
 
+    this.#checkBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.#checkBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (this.disabled) return;

@@ -34,7 +34,7 @@ export interface TimeChangeDetail {
 }
 
 /**
- * Form-associated Fluent 1 Time Picker supporting 24h & 12h (AM/PM) formats,
+ * Form-associated Time Picker supporting 24h & 12h (AM/PM) formats,
  * optional seconds, configurable steps, `min`/`max` bounds, Top-Layer popup,
  * and Acrylic glass.
  *
@@ -225,7 +225,7 @@ export class KTimePicker extends FormAssociatedElement {
     enterTopLayer(this.#panel);
     this.#stopPosition = autoPosition(this.#trigger, this.#panel, {
       placement: 'bottom-start',
-      offset: 4,
+      offset: 6,
     });
     overlayManager.add({
       id: this.#overlayId,

@@ -240,3 +240,272 @@ export class PressureController implements ReactiveController {
     this.reset();
   };
 }
+
+export interface TactileOptions {
+  /** Maximum 3D tilt angle in degrees on press. Defaults to `3.5`. */
+  maxTilt?: number;
+  /** Scale factor on press. Defaults to `0.975`. */
+  pressScale?: number;
+  /** Perspective distance in pixels. Defaults to `520`. */
+  perspective?: number;
+  /** Whether to spawn a luminous radial ripple on press. Defaults to `true`. */
+  ripple?: boolean;
+  /** Ripple tint CSS color. Defaults to `var(--k-color-accent-default, currentColor)`. */
+  rippleColor?: string;
+  /** Ripple duration in ms. Defaults to `460`. */
+  rippleDuration?: number;
+  /** Whether to track pointer position for hover spotlight (`--_kx`, `--_ky`, `[data-hovering]`). Defaults to `true`. */
+  hoverLight?: boolean;
+  /** Predicate to skip tactile feedback on disabled elements. */
+  isDisabled?: (el: HTMLElement) => boolean;
+}
+
+function isElDisabled(el: HTMLElement, custom?: (el: HTMLElement) => boolean): boolean {
+  if (custom?.(el)) return true;
+  if ('disabled' in el && Boolean((el as HTMLButtonElement).disabled)) return true;
+  return el.getAttribute('aria-disabled') === 'true' || el.hasAttribute('disabled');
+}
+
+/**
+ * Spawns a pointer-originated radial luminous wave inside `el` using WAAPI.
+ * Respects `prefers-reduced-motion` and cleans itself up automatically.
+ */
+export function spawnTactileRipple(
+  el: HTMLElement,
+  localX: number,
+  localY: number,
+  options: Pick<TactileOptions, 'rippleColor' | 'rippleDuration'> = {},
+): void {
+  if (isServer || prefersReducedMotion()) return;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  const radius = Math.hypot(
+    Math.max(localX, rect.width - localX),
+    Math.max(localY, rect.height - localY),
+  );
+  const diameter = radius * 2;
+  const color = options.rippleColor ?? 'var(--k-color-accent-default, currentColor)';
+  const duration = options.rippleDuration ?? 460;
+
+  const wave = document.createElement('span');
+  wave.className = 'k-ripple';
+  wave.setAttribute('aria-hidden', 'true');
+  wave.style.cssText =
+    `position:absolute;pointer-events:none;border-radius:9999px;z-index:0;` +
+    `left:${localX}px;top:${localY}px;width:${diameter}px;height:${diameter}px;` +
+    `margin-left:${-radius}px;margin-top:${-radius}px;will-change:transform,opacity;` +
+    `background:radial-gradient(circle,color-mix(in srgb,${color} 28%,transparent) 0%,` +
+    `color-mix(in srgb,${color} 14%,transparent) 52%,transparent 72%);`;
+
+  el.append(wave);
+
+  if (typeof wave.animate === 'function') {
+    const anim = wave.animate(
+      [
+        { transform: 'scale(0)', opacity: 0.95 },
+        { transform: 'scale(1)', opacity: 0.55, offset: 0.55 },
+        { transform: 'scale(1.18)', opacity: 0 },
+      ],
+      { duration, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' },
+    );
+    const cleanup = (): void => wave.remove();
+    anim.addEventListener('finish', cleanup, { once: true });
+    anim.addEventListener('cancel', cleanup, { once: true });
+  } else {
+    wave.remove();
+  }
+}
+
+/**
+ * Attaches Kerno's tactile feedback (pointer-tracked Reveal hover spotlight,
+ * 3D physical pressure tilt + spring rebound, and pointer-originated luminous
+ * ripple diffusion) directly to an interactive element.
+ */
+export function attachTactileFeedback(el: HTMLElement, options: TactileOptions = {}): () => void {
+  if (isServer) return () => {};
+
+  const maxTilt = options.maxTilt ?? 3.5;
+  const pressScale = options.pressScale ?? 0.975;
+  const perspective = options.perspective ?? 520;
+  const enableRipple = options.ripple ?? true;
+  const trackHover = options.hoverLight ?? true;
+  let pressed = false;
+
+  const release = (): void => {
+    if (!pressed) return;
+    pressed = false;
+    delete el.dataset.pressing;
+    el.style.transform = '';
+  };
+
+  const onPointerMove = (e: PointerEvent): void => {
+    if (!trackHover || isElDisabled(el, options.isDisabled)) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--_kx', `${(e.clientX - rect.left).toFixed(1)}px`);
+    el.style.setProperty('--_ky', `${(e.clientY - rect.top).toFixed(1)}px`);
+    el.dataset.hovering = '';
+  };
+
+  const onPointerLeave = (): void => {
+    delete el.dataset.hovering;
+    release();
+  };
+
+  const onPointerDown = (e: PointerEvent): void => {
+    if (e.button !== 0 || isElDisabled(el, options.isDisabled)) return;
+    const rect = el.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (enableRipple) spawnTactileRipple(el, x, y, options);
+
+    if (!prefersReducedMotion()) {
+      const { cssTransform } = computePressureTransform(x, y, rect.width, rect.height, {
+        mode: 'relative',
+        maxTilt,
+        pressScale,
+        perspective,
+      });
+      pressed = true;
+      el.dataset.pressing = '';
+      el.style.transform = cssTransform;
+    }
+  };
+
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || isElDisabled(el, options.isDisabled)) return;
+    const rect = el.getBoundingClientRect();
+    if (enableRipple) spawnTactileRipple(el, rect.width / 2, rect.height / 2, options);
+    if (!prefersReducedMotion()) {
+      pressed = true;
+      el.dataset.pressing = '';
+      el.style.transform = `perspective(${perspective}px) scale(${pressScale})`;
+      setTimeout(release, 95);
+    }
+  };
+
+  el.addEventListener('pointermove', onPointerMove, { passive: true });
+  el.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  el.addEventListener('pointerdown', onPointerDown, { passive: true });
+  el.addEventListener('keydown', onKeyDown, { passive: true });
+  window.addEventListener('pointerup', release, { passive: true });
+  window.addEventListener('pointercancel', release, { passive: true });
+
+  return () => {
+    release();
+    delete el.dataset.hovering;
+    el.removeEventListener('pointermove', onPointerMove);
+    el.removeEventListener('pointerleave', onPointerLeave);
+    el.removeEventListener('pointerdown', onPointerDown);
+    el.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('pointerup', release);
+    window.removeEventListener('pointercancel', release);
+  };
+}
+
+/**
+ * Event-delegated variant of `attachTactileFeedback` for dynamic option lists
+ * (e.g. `<k-autocomplete>`, `<k-cascader>`, `<k-multi-select>`, `<k-tags-input>`)
+ * where option elements are re-rendered on input or navigation.
+ */
+export function attachDelegatedTactile(
+  container: HTMLElement,
+  selector: string,
+  options: TactileOptions = {},
+): () => void {
+  if (isServer) return () => {};
+
+  const maxTilt = options.maxTilt ?? 3.5;
+  const pressScale = options.pressScale ?? 0.975;
+  const perspective = options.perspective ?? 520;
+  const enableRipple = options.ripple ?? true;
+  const trackHover = options.hoverLight ?? true;
+
+  let hoveredEl: HTMLElement | null = null;
+  let pressedEl: HTMLElement | null = null;
+
+  const findItem = (target: EventTarget | null): HTMLElement | null => {
+    if (!(target instanceof Element)) return null;
+    const match = target.closest<HTMLElement>(selector);
+    return match && container.contains(match) ? match : null;
+  };
+
+  const clearHover = (): void => {
+    if (hoveredEl) {
+      delete hoveredEl.dataset.hovering;
+      hoveredEl = null;
+    }
+  };
+
+  const release = (): void => {
+    if (pressedEl) {
+      delete pressedEl.dataset.pressing;
+      pressedEl.style.transform = '';
+      pressedEl = null;
+    }
+  };
+
+  const onPointerMove = (e: PointerEvent): void => {
+    if (!trackHover) return;
+    const item = findItem(e.target);
+    if (hoveredEl && hoveredEl !== item) {
+      delete hoveredEl.dataset.hovering;
+      if (pressedEl === hoveredEl) release();
+    }
+    if (!item || isElDisabled(item, options.isDisabled)) {
+      hoveredEl = null;
+      return;
+    }
+    hoveredEl = item;
+    const rect = item.getBoundingClientRect();
+    item.style.setProperty('--_kx', `${(e.clientX - rect.left).toFixed(1)}px`);
+    item.style.setProperty('--_ky', `${(e.clientY - rect.top).toFixed(1)}px`);
+    item.dataset.hovering = '';
+  };
+
+  const onPointerLeave = (): void => {
+    clearHover();
+    release();
+  };
+
+  const onPointerDown = (e: PointerEvent): void => {
+    if (e.button !== 0) return;
+    const item = findItem(e.target);
+    if (!item || isElDisabled(item, options.isDisabled)) return;
+    const rect = item.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (enableRipple) spawnTactileRipple(item, x, y, options);
+
+    if (!prefersReducedMotion()) {
+      release();
+      const { cssTransform } = computePressureTransform(x, y, rect.width, rect.height, {
+        mode: 'relative',
+        maxTilt,
+        pressScale,
+        perspective,
+      });
+      pressedEl = item;
+      item.dataset.pressing = '';
+      item.style.transform = cssTransform;
+    }
+  };
+
+  container.addEventListener('pointermove', onPointerMove, { passive: true });
+  container.addEventListener('pointerleave', onPointerLeave, { passive: true });
+  container.addEventListener('pointerdown', onPointerDown, { passive: true });
+  window.addEventListener('pointerup', release, { passive: true });
+  window.addEventListener('pointercancel', release, { passive: true });
+
+  return () => {
+    clearHover();
+    release();
+    container.removeEventListener('pointermove', onPointerMove);
+    container.removeEventListener('pointerleave', onPointerLeave);
+    container.removeEventListener('pointerdown', onPointerDown);
+    window.removeEventListener('pointerup', release);
+    window.removeEventListener('pointercancel', release);
+  };
+}

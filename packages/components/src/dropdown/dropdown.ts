@@ -11,8 +11,13 @@ import {
   type Placement,
   type PropertyValues,
 } from '@kerno/core';
-import { scaleIn, scaleOut, type MotionHandle } from '@kerno/effects/motion';
+import { fadeOut, prefersReducedMotion, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
+import type { CornerKind } from '@kerno/effects/shape';
+import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { dropdownStyles, menuItemStyles, menuStyles } from './dropdown.styles.js';
+
+export type MenuItemVariant = 'default' | 'danger';
 
 export interface MenuSelectDetail {
   value: string;
@@ -41,13 +46,21 @@ export class KMenuItem extends KernoElement {
   static override template = /* html */ `<button part="base" class="base" type="button" role="menuitem"><span part="prefix" class="prefix"><slot name="prefix"></slot></span><span part="label" class="label"><slot></slot></span><span part="suffix" class="suffix"><slot name="suffix"></slot></span></button>`;
 
   @prop({ reflect: true }) accessor value = '';
+  @prop({ reflect: true }) accessor variant: MenuItemVariant = 'default';
   @prop({ type: Boolean, reflect: true }) accessor disabled = false;
 
   #base!: HTMLButtonElement;
+  #cleanupTactile: (() => void) | null = null;
 
   constructor() {
     super();
     this.addEventListener('click', this.#onClick, { capture: true });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
   }
 
   override click(): void {
@@ -64,6 +77,10 @@ export class KMenuItem extends KernoElement {
       slot.addEventListener('slotchange', sync);
       sync();
     }
+    this.#cleanupTactile = attachTactileFeedback(this.#base, {
+      rippleColor: 'var(--_ripple, var(--k-color-accent-default, currentColor))',
+      isDisabled: () => this.disabled,
+    });
   }
 
   protected override update(_changed: PropertyValues): void {
@@ -145,8 +162,9 @@ export class KMenu extends KernoElement {
 }
 
 /**
- * Dropdown menu overlay anchored to a trigger slot, with keyboard navigation,
- * Escape/outside-click dismissal and automatic focus restoration.
+ * Dropdown menu overlay anchored to a trigger slot, with parametric shape,
+ * Acrylic surface, keyboard navigation, Escape/outside-click dismissal, and
+ * automatic focus restoration.
  *
  * @tag k-dropdown
  *
@@ -166,6 +184,7 @@ export class KDropdown extends KernoElement {
 
   @prop({ type: Boolean, reflect: true }) accessor open = false;
   @prop({ reflect: true }) accessor placement: Placement = 'bottom-start';
+  @prop({ reflect: true }) accessor shape: CornerKind = 'rounded';
   @prop({ type: Number }) accessor offset = 6;
   @prop({ type: Boolean, attribute: 'close-on-select', reflect: true })
   accessor closeOnSelect = true;
@@ -178,12 +197,19 @@ export class KDropdown extends KernoElement {
   #panel!: HTMLDivElement;
   #stopPositioning: (() => void) | null = null;
   #wasOpen = false;
+  #closingFromSelect = false;
   #exitAnim: MotionHandle | null = null;
+  #exitWebAnim: Animation | null = null;
+  readonly #shapeOutline = new LazyShapeOutlineController(this, {
+    getTarget: () => this.#panel ?? null,
+    getKind: () => this.shape,
+  });
 
   constructor() {
     super();
     this.addEventListener('k-select', () => {
       if (this.closeOnSelect) {
+        this.#closingFromSelect = true;
         this.open = false;
       }
     });
@@ -237,13 +263,18 @@ export class KDropdown extends KernoElement {
     this.#triggerSlot.addEventListener('slotchange', () => this.#syncAria());
   }
 
-  protected override update(_changed: PropertyValues): void {
+  protected override update(changed: PropertyValues): void {
     this.#syncAria();
+    if (changed.has('shape') || changed.has('open')) {
+      this.#shapeOutline.sync();
+    }
 
     if (this.open && !this.#wasOpen) {
       this.#wasOpen = true;
+      this.#closingFromSelect = false;
       this.#cancelExit();
       enterTopLayer(this.#panel);
+      this.#shapeOutline.sync();
       const anchor = this.#getAnchorElement();
       this.#stopPositioning = autoPosition(anchor, this.#panel, {
         placement: this.placement,
@@ -262,7 +293,7 @@ export class KDropdown extends KernoElement {
           this.open = false;
         },
       });
-      scaleIn(this.#panel, { duration: 'fast' });
+      slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
       queueMicrotask(() => {
         if (!this.open) return;
         const first = this.getItems().find((i) => !i.disabled);
@@ -271,9 +302,11 @@ export class KDropdown extends KernoElement {
       emit(this, 'k-open');
     } else if (!this.open && this.#wasOpen) {
       this.#wasOpen = false;
+      const fromSelect = this.#closingFromSelect;
+      this.#closingFromSelect = false;
       overlayManager.remove(this.#overlayId);
       emit(this, 'k-close');
-      this.#playExit();
+      this.#playExit(fromSelect);
     }
   }
 
@@ -289,23 +322,41 @@ export class KDropdown extends KernoElement {
     }
   }
 
-  #playExit(): void {
+  #playExit(fromSelection: boolean): void {
     this.#panel.classList.add('closing');
-    const anim = scaleOut(this.#panel, { duration: 'fast' });
-    this.#exitAnim = anim;
-    void anim.finished.then(() => {
+    const finishExit = (): void => {
       if (this.open) return;
       this.#panel.classList.remove('closing');
       this.#stopPositioning?.();
       this.#stopPositioning = null;
       exitTopLayer(this.#panel);
       this.#exitAnim = null;
-    });
+      this.#exitWebAnim = null;
+    };
+
+    if (fromSelection && !prefersReducedMotion() && typeof this.#panel.animate === 'function') {
+      const anim = this.#panel.animate(
+        [
+          { opacity: 1, transform: 'translateY(0)' },
+          { opacity: 0, transform: 'translateY(-3px)' },
+        ],
+        { delay: 110, duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+      );
+      this.#exitWebAnim = anim;
+      void anim.finished.then(finishExit, () => {});
+      return;
+    }
+
+    const anim = fadeOut(this.#panel, { duration: 'fast' });
+    this.#exitAnim = anim;
+    void anim.finished.then(finishExit);
   }
 
   #cancelExit(): void {
     this.#exitAnim?.cancel();
     this.#exitAnim = null;
+    this.#exitWebAnim?.cancel();
+    this.#exitWebAnim = null;
     this.#panel?.classList.remove('closing');
   }
 

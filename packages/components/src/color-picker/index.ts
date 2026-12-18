@@ -3,6 +3,7 @@ export {
   KColorPicker,
   type ColorChangeDetail,
   type ColorInputSize,
+  type ColorPickerModel,
 } from './color-picker.js';
 export {
   formatColor,

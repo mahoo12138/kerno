@@ -12,6 +12,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { getIcon } from '@kerno/primitives/icon';
@@ -66,7 +67,7 @@ export function resolveCascaderPath(
 export class KCascader extends FormAssociatedElement {
   static override styles = cascaderStyles;
   static override shadowRootOptions: ShadowRootInit = { mode: 'open', delegatesFocus: true };
-  static override template = /* html */ `<button part="trigger" class="trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="display"></span><span class="trailing"><span class="clear-btn" role="button" tabindex="-1" aria-label="Clear selection" hidden></span><span class="arrow" aria-hidden="true"></span></span></button><div part="panel" class="panel" role="dialog" aria-label="Cascading options"><div class="menus"></div></div>`;
+  static override template = /* html */ `<button part="trigger" class="trigger" type="button" aria-haspopup="listbox" aria-expanded="false"><span class="display"></span><span class="trailing"><span class="clear-btn" role="button" tabindex="-1" aria-label="Clear selection" hidden></span><span class="arrow" aria-hidden="true"></span></span></button><div part="panel" class="panel" role="dialog" aria-label="Cascading options"><div class="path-bar" hidden></div><div class="menus"></div></div>`;
 
   @prop({ attribute: false }) accessor options: readonly CascaderOption[] = [];
   /** Serialized selected path joined by `'/'` (e.g. `"asia/china/hangzhou"`). */
@@ -93,12 +94,14 @@ export class KCascader extends FormAssociatedElement {
   #clearBtn!: HTMLSpanElement;
   #arrow!: HTMLSpanElement;
   #panel!: HTMLDivElement;
+  #pathBar!: HTMLDivElement;
   #menusEl!: HTMLDivElement;
 
   #activePath: string[] = [];
   #wasOpen = false;
   #stopPosition: (() => void) | null = null;
   #exitAnim: MotionHandle | null = null;
+  #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
 
@@ -132,6 +135,8 @@ export class KCascader extends FormAssociatedElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
     this.#cleanupOverlay();
   }
 
@@ -147,6 +152,7 @@ export class KCascader extends FormAssociatedElement {
     this.#clearBtn = this.renderRoot.querySelector('.clear-btn') as HTMLSpanElement;
     this.#arrow = this.renderRoot.querySelector('.arrow') as HTMLSpanElement;
     this.#panel = this.renderRoot.querySelector('.panel') as HTMLDivElement;
+    this.#pathBar = this.renderRoot.querySelector('.path-bar') as HTMLDivElement;
     this.#menusEl = this.renderRoot.querySelector('.menus') as HTMLDivElement;
 
     this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
@@ -176,6 +182,7 @@ export class KCascader extends FormAssociatedElement {
     });
 
     this.#menusEl.addEventListener('keydown', (e) => this.#onMenuKeyDown(e));
+    this.#cleanupTactile = attachDelegatedTactile(this.#menusEl, '.item');
   }
 
   protected override update(changed: PropertyValues): void {
@@ -236,7 +243,7 @@ export class KCascader extends FormAssociatedElement {
     enterTopLayer(this.#panel);
     this.#stopPosition = autoPosition(this.#trigger, this.#panel, {
       placement: 'bottom-start',
-      offset: 4,
+      offset: 6,
     });
     overlayManager.add({
       id: this.#overlayId,
@@ -302,6 +309,27 @@ export class KCascader extends FormAssociatedElement {
     this.#menusEl.innerHTML = '';
     const cols = this.#columns();
 
+    // Live structural breadcrumb path header
+    const resolvedActive = resolveCascaderPath(this.options, this.#activePath);
+    this.#pathBar.innerHTML = '';
+    if (resolvedActive.length > 0) {
+      this.#pathBar.hidden = false;
+      resolvedActive.forEach((node, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.textContent = '›';
+          sep.setAttribute('aria-hidden', 'true');
+          this.#pathBar.append(sep);
+        }
+        const seg = document.createElement('span');
+        seg.className = 'path-seg';
+        seg.textContent = node.label;
+        this.#pathBar.append(seg);
+      });
+    } else {
+      this.#pathBar.hidden = true;
+    }
+
     if (cols.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty';
@@ -343,6 +371,12 @@ export class KCascader extends FormAssociatedElement {
           chev.setAttribute('aria-hidden', 'true');
           chev.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('chevron-right') ?? ''}</svg>`;
           btn.append(chev);
+        } else if (isCommitted) {
+          const check = document.createElement('span');
+          check.className = 'item-check';
+          check.setAttribute('aria-hidden', 'true');
+          check.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('check') ?? ''}</svg>`;
+          btn.append(check);
         }
 
         const activatePath = (): string[] => [...this.#activePath.slice(0, colIndex), opt.value];

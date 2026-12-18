@@ -16,7 +16,7 @@ export const datePickerStyles = css`
     --_padding-x: ${token('control.paddingX.md')};
     --_font-size: ${token('font.size.sm')};
     --_radius: ${token('shape.radius.control')};
-    --_border: var(--k-date-picker-border-color, ${token('color.stroke.strong')});
+    --_border: var(--k-date-picker-border-color, ${token('color.stroke.control')});
 
     display: inline-flex;
     vertical-align: middle;
@@ -61,53 +61,58 @@ export const datePickerStyles = css`
     gap: ${token('spacing.sm')};
     min-height: var(--k-date-picker-height, var(--_height));
     padding-inline: var(--_padding-x);
-    border: 2px solid var(--_border);
+    border: 1px solid var(--_border);
     border-radius: var(--k-date-picker-radius, var(--_radius));
     background: var(--k-date-picker-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};
     font-family: ${token('font.family.sans')};
     font-size: var(--_font-size);
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     cursor: pointer;
     user-select: none;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .trigger:hover:not(:disabled) {
     --_border: var(
       --k-date-picker-border-color,
-      color-mix(in srgb, ${token('color.fg.default')} 72%, transparent)
+      color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
     );
   }
 
   :host([open]) .trigger,
   .trigger:focus-visible {
     --_border: var(--k-date-picker-border-color-focus, ${token('color.accent.default')});
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
     outline: none;
   }
 
   :host([data-user-invalid]) .trigger {
     --_border: ${token('color.status.danger.solid')};
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
   }
 
   .trigger:disabled {
     cursor: default;
     background: ${token('color.control.disabled')};
     color: ${token('color.fg.disabled')};
+    box-shadow: none;
     --_border: ${token('color.stroke.default')};
   }
 
   .shape-stroke {
     position: absolute;
-    inset: -2px;
-    width: calc(100% + 4px);
-    height: calc(100% + 4px);
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     pointer-events: none;
     overflow: visible;
     fill: none;
     stroke: var(--_border);
-    stroke-width: 2px;
+    stroke-width: 1.5px;
     transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
@@ -115,6 +120,7 @@ export const datePickerStyles = css`
   :host([shape='scallop']) .trigger,
   :host([shape='notch']) .trigger {
     border-color: transparent;
+    box-shadow: none;
   }
 
   .display {
@@ -148,8 +154,12 @@ export const datePickerStyles = css`
     justify-content: center;
     width: 18px;
     height: 18px;
+    border-radius: ${token('shape.radius.control')};
     color: ${token('color.fg.secondary')};
     cursor: pointer;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .clear-btn[hidden] {
@@ -166,6 +176,11 @@ export const datePickerStyles = css`
     width: 14px;
     height: 14px;
     color: ${token('color.fg.secondary')};
+    transition: color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  :host([open]) .cal-icon {
+    color: ${token('color.accent.text')};
   }
 
   .clear-btn svg,
@@ -191,7 +206,9 @@ export const datePickerStyles = css`
     border: 1px solid ${token('color.stroke.control')};
     background: ${token('color.bg.layer')};
     color: ${token('color.fg.default')};
-    box-shadow: ${token('elevation.4')};
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      ${token('elevation.4')};
     font-family: ${token('font.family.sans')};
     user-select: none;
   }
@@ -201,12 +218,21 @@ export const datePickerStyles = css`
   }
 
   :host([acrylic]) .panel {
-    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 82%, transparent);
+    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
     backdrop-filter: blur(${token('surface.acrylic.blur')})
       saturate(${token('surface.acrylic.saturation')});
     -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
       saturate(${token('surface.acrylic.saturation')});
     border-color: ${token('surface.acrylic.border')};
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :host([acrylic]) .panel {
+      background: ${token('color.bg.layer')};
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      border-color: ${token('color.stroke.control')};
+    }
   }
 
   .cal-header {
@@ -225,14 +251,16 @@ export const datePickerStyles = css`
     align-items: center;
     justify-content: center;
     height: 28px;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
+    border-radius: ${token('shape.radius.control')};
     color: ${token('color.fg.default')};
     font-family: ${token('font.family.sans')};
     font-size: ${token('font.size.sm')};
     cursor: pointer;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .nav-btn {
@@ -308,7 +336,7 @@ export const datePickerStyles = css`
     align-items: center;
     justify-content: center;
     height: 34px;
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     border-radius: ${token('shape.radius.control')};
     font-size: ${token('font.size.xs')};
     font-variant-numeric: tabular-nums;
@@ -331,17 +359,17 @@ export const datePickerStyles = css`
 
   .cell:hover:not(:disabled) {
     background: ${token('color.subtle.hover')};
-    border-color: ${token('color.stroke.strong')};
   }
 
   .cell[data-today='true']:not([aria-selected='true']) {
-    border-color: ${token('color.accent.default')};
+    border-color: color-mix(in srgb, ${token('color.accent.default')} 65%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.default')} 8%, transparent);
     color: ${token('color.accent.text')};
     font-weight: ${token('font.weight.semibold')};
   }
 
   .cell[data-in-range='true'] {
-    background: color-mix(in srgb, ${token('color.accent.default')} 22%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.default')} 14%, transparent);
     color: ${token('color.fg.default')};
   }
 
@@ -354,12 +382,10 @@ export const datePickerStyles = css`
 
   .cell[aria-selected='true']:hover:not(:disabled) {
     background: ${token('color.accent.hover')};
-    border-color: ${token('color.accent.borderHover')};
   }
 
   .cell[aria-selected='true']:active:not(:disabled) {
     background: ${token('color.accent.active')};
-    border-color: transparent;
   }
 
   .cell:disabled {
@@ -376,13 +402,14 @@ export const datePickerStyles = css`
     justify-content: space-between;
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px solid ${token('color.stroke.default')};
+    border-top: 1px solid ${token('color.stroke.subtle')};
   }
 
   .footer-btn {
     all: unset;
     box-sizing: border-box;
-    padding: 3px 8px;
+    padding: 4px 10px;
+    border-radius: ${token('shape.radius.control')};
     font-size: ${token('font.size.xs')};
     font-weight: ${token('font.weight.medium')};
     color: ${token('color.accent.text')};

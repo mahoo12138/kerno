@@ -69,9 +69,9 @@ describe('<k-select>, <k-badge> & <k-separator>', () => {
       const listboxTop = Number.parseFloat(listbox.style.top);
       const listboxLeft = Number.parseFloat(listbox.style.left);
 
-      // Option B (index 1, 32px after index 0 + 5px top border/padding = 37px) sits directly over triggerRect.top
+      // Anchored below trigger with 6px vertical offset
       expect(listboxLeft).toBeCloseTo(triggerRect.left, 0);
-      expect(listboxTop).toBeCloseTo(triggerRect.top - 37, 0);
+      expect(listboxTop).toBeCloseTo(triggerRect.bottom + 6, 0);
 
       select.open = false;
       await select.updateComplete;

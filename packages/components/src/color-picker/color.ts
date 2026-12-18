@@ -98,7 +98,7 @@ export function rgbaToHsla({ r, g, b, a }: Rgba): { h: number; s: number; l: num
   };
 }
 
-function hslaToRgba(h: number, s: number, l: number, a: number): Rgba {
+export function hslaToRgba(h: number, s: number, l: number, a: number): Rgba {
   const hue = ((h % 360) + 360) % 360;
   const sat = clamp(s, 0, 100) / 100;
   const lig = clamp(l, 0, 100) / 100;
@@ -122,6 +122,61 @@ function hslaToRgba(h: number, s: number, l: number, a: number): Rgba {
     b: Math.round((b1 + m) * 255),
     a: clamp(a, 0, 1),
   };
+}
+
+export function hslaToHsva(h: number, s: number, l: number, a: number): Hsva {
+  return rgbaToHsva(hslaToRgba(h, s, l, a));
+}
+
+function channelLum(c: number): number {
+  const n = clamp(c, 0, 255) / 255;
+  return n <= 0.03928 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+}
+
+/** WCAG 2.1 relative luminance in `[0, 1]`. */
+export function relativeLuminance({ r, g, b }: Pick<Rgba, 'r' | 'g' | 'b'>): number {
+  return 0.2126 * channelLum(r) + 0.7152 * channelLum(g) + 0.0722 * channelLum(b);
+}
+
+/** WCAG 2.1 contrast ratio (`1..21`) and best foreground ink (`#ffffff` or `#000000`). */
+export function getContrastInfo(rgba: Rgba): {
+  ratio: number;
+  ink: '#ffffff' | '#000000';
+  grade: 'AAA' | 'AA' | 'AA+';
+} {
+  const lum = relativeLuminance(rgba);
+  const vsWhite = (1 + 0.05) / (lum + 0.05);
+  const vsBlack = (lum + 0.05) / 0.05;
+  const useWhite = vsWhite >= vsBlack;
+  const ratio = Number((useWhite ? vsWhite : vsBlack).toFixed(1));
+  const grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'AA+';
+  return { ratio, ink: useWhite ? '#ffffff' : '#000000', grade };
+}
+
+/** Generates a 5-step tonal scale (2 lighter tints, active center, 2 deeper shades). */
+export function generateTonalScale(hsva: Hsva): Hsva[] {
+  const { h, s, v, a } = hsva;
+  return [
+    { h, s: clamp(s * 0.45, 0, 100), v: clamp(v + (100 - v) * 0.65, 0, 100), a },
+    { h, s: clamp(s * 0.72, 0, 100), v: clamp(v + (100 - v) * 0.32, 0, 100), a },
+    { h, s, v, a },
+    { h, s: clamp(s + (100 - s) * 0.14, 0, 100), v: clamp(v * 0.72, 0, 100), a },
+    { h, s: clamp(s + (100 - s) * 0.24, 0, 100), v: clamp(v * 0.44, 0, 100), a },
+  ];
+}
+
+/** Generates 4 live color harmonies (Analogous ±30°, Triadic +120°, Complementary +180°). */
+export function generateHarmonies(hsva: Hsva): Array<{ label: string; hsva: Hsva }> {
+  const shift = (deg: number): Hsva => ({
+    ...hsva,
+    h: (((hsva.h + deg) % 360) + 360) % 360,
+  });
+  return [
+    { label: '−30°', hsva: shift(-30) },
+    { label: '+30°', hsva: shift(30) },
+    { label: '+120°', hsva: shift(120) },
+    { label: '+180°', hsva: shift(180) },
+  ];
 }
 
 const hex2 = (n: number): string => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0');

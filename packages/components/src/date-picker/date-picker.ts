@@ -37,7 +37,7 @@ export interface DateChangeDetail {
 }
 
 /**
- * Zero-dependency form-associated Fluent 1 Date Picker supporting both
+ * Zero-dependency form-associated Date Picker supporting both
  * `mode="single"` (`YYYY-MM-DD`) and `mode="range"` (`YYYY-MM-DD..YYYY-MM-DD`),
  * Days/Months/Years views, `min`/`max` constraints, keyboard navigation,
  * Top-Layer calendar popup, and optional Acrylic frosted glass.
@@ -293,7 +293,7 @@ export class KDatePicker extends FormAssociatedElement {
     enterTopLayer(this.#panel);
     this.#stopPosition = autoPosition(this.#trigger, this.#panel, {
       placement: 'bottom-start',
-      offset: 4,
+      offset: 6,
     });
     overlayManager.add({
       id: this.#overlayId,

@@ -22,6 +22,7 @@
     "@kerno/effects/surface": 23552,
     "@kerno/components/tile": 19456,
     "@kerno/components/scrollbar": 19456,
-    "@kerno/effects/shape": 17408
+    "@kerno/effects/shape": 17408,
+    "@kerno/components/color-picker": 16384
   }
 }

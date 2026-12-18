@@ -14,7 +14,7 @@ export const tagsInputStyles = css`
     --_min-height: ${token('control.height.md')};
     --_font-size: ${token('font.size.sm')};
     --_radius: var(--k-tags-input-radius, ${token('shape.radius.control')});
-    --_border: var(--k-tags-input-border-color, ${token('color.stroke.strong')});
+    --_border: var(--k-tags-input-border-color, ${token('color.stroke.control')});
 
     display: inline-flex;
     vertical-align: middle;
@@ -54,49 +54,54 @@ export const tagsInputStyles = css`
     max-width: 100%;
     min-height: var(--_min-height);
     padding: 4px 8px;
-    border: 2px solid var(--_border);
+    border: 1px solid var(--_border);
     border-radius: var(--_radius);
     background: var(--k-tags-input-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     cursor: text;
     transition:
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .control:hover:not(.disabled) {
     --_border: var(
       --k-tags-input-border-color,
-      color-mix(in srgb, ${token('color.fg.default')} 72%, transparent)
+      color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
     );
   }
 
   .control:focus-within:not(.disabled),
   :host([open]) .control:not(.disabled) {
     --_border: var(--k-tags-input-border-color-focus, ${token('color.accent.default')});
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
   }
 
   :host([data-user-invalid]) .control {
     --_border: ${token('color.status.danger.solid')};
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
   }
 
   .control.disabled {
     cursor: default;
     background: ${token('color.control.disabled')};
     color: ${token('color.fg.disabled')};
+    box-shadow: none;
     --_border: ${token('color.stroke.default')};
   }
 
   .shape-stroke {
     position: absolute;
-    inset: -2px;
-    width: calc(100% + 4px);
-    height: calc(100% + 4px);
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     pointer-events: none;
     overflow: visible;
     fill: none;
     stroke: var(--_border);
-    stroke-width: 2px;
+    stroke-width: 1.5px;
     transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
@@ -104,6 +109,7 @@ export const tagsInputStyles = css`
   :host([shape='scallop']) .control,
   :host([shape='notch']) .control {
     border-color: transparent;
+    box-shadow: none;
   }
 
   .pills {
@@ -122,12 +128,13 @@ export const tagsInputStyles = css`
     align-items: center;
     gap: 4px;
     max-width: 100%;
-    padding: 2px 6px 2px 8px;
-    background: color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
-    border: 1px solid color-mix(in srgb, ${token('color.accent.default')} 38%, transparent);
+    padding: 1px 4px 1px 7px;
+    border-radius: ${token('shape.radius.control')};
+    background: color-mix(in srgb, ${token('color.accent.default')} 12%, transparent);
+    border: 1px solid color-mix(in srgb, ${token('color.accent.default')} 26%, transparent);
     color: ${token('color.fg.default')};
     font-size: ${token('font.size.xs')};
-    line-height: 1.4;
+    line-height: 1.45;
   }
 
   .tag-label {
@@ -141,14 +148,18 @@ export const tagsInputStyles = css`
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
+    border-radius: ${token('shape.radius.control')};
     color: ${token('color.fg.secondary')};
     cursor: pointer;
-    transition: color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .tag-remove:hover:not(:disabled) {
+    background: ${token('color.subtle.hover')};
     color: ${token('color.fg.default')};
   }
 
@@ -180,11 +191,16 @@ export const tagsInputStyles = css`
     justify-content: center;
     width: 20px;
     height: 20px;
+    border-radius: ${token('shape.radius.control')};
     color: ${token('color.fg.tertiary')};
     cursor: pointer;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .clear-btn:hover {
+    background: ${token('color.subtle.hover')};
     color: ${token('color.fg.default')};
   }
 
@@ -201,7 +217,10 @@ export const tagsInputStyles = css`
   .panel {
     position: fixed;
     margin: 0;
-    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px;
     min-width: 200px;
     max-height: 220px;
     overflow: auto;
@@ -209,7 +228,9 @@ export const tagsInputStyles = css`
     border-radius: ${token('shape.radius.overlay')};
     background: ${token('color.bg.layer')};
     color: ${token('color.fg.default')};
-    box-shadow: ${token('elevation.3')};
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      ${token('elevation.4')};
     z-index: ${token('zIndex.dropdown')};
     box-sizing: border-box;
   }
@@ -223,9 +244,12 @@ export const tagsInputStyles = css`
   }
 
   :host([acrylic]) .panel {
-    background: color-mix(in srgb, ${token('color.bg.layer')} 76%, transparent);
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
+    backdrop-filter: blur(${token('surface.acrylic.blur')})
+      saturate(${token('surface.acrylic.saturation')});
+    -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
+      saturate(${token('surface.acrylic.saturation')});
+    border-color: ${token('surface.acrylic.border')};
   }
 
   @media (prefers-reduced-transparency: reduce) {
@@ -233,20 +257,67 @@ export const tagsInputStyles = css`
       background: ${token('color.bg.layer')};
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      border-color: ${token('color.stroke.control')};
     }
   }
 
   .suggestion {
     all: unset;
     box-sizing: border-box;
+    position: relative;
     display: flex;
     align-items: center;
     width: 100%;
-    padding: 7px 10px;
+    min-height: 32px;
+    padding: 5px 10px 5px 14px;
+    border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     font-size: ${token('font.size.sm')};
     color: ${token('color.fg.default')};
     cursor: pointer;
-    position: relative;
+    will-change: transform;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .suggestion[data-pressing] {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .suggestion::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    z-index: 2;
+    width: 3px;
+    height: 14px;
+    border-radius: ${token('radius.full')};
+    background: ${token('color.accent.default')};
+    transform: translateY(-50%) scaleY(0);
+    transition: transform ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .suggestion::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      120px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .suggestion[data-hovering]::after {
+    opacity: 1;
   }
 
   .suggestion:hover,
@@ -254,14 +325,17 @@ export const tagsInputStyles = css`
     background: ${token('color.subtle.hover')};
   }
 
+  .suggestion:hover::before,
   .suggestion.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 4px;
-    bottom: 4px;
-    width: 3px;
-    background: ${token('color.accent.default')};
+    transform: translateY(-50%) scaleY(0.75);
+  }
+
+  .match {
+    background: color-mix(in srgb, ${token('color.accent.default')} 20%, transparent);
+    color: ${token('color.accent.text')};
+    border-radius: 2px;
+    padding-inline: 1px;
+    font-weight: ${token('font.weight.semibold')};
   }
 
   .source-slot {

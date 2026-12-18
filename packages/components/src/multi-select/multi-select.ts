@@ -13,6 +13,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { getIcon } from '@kerno/primitives/icon';
@@ -84,6 +85,7 @@ export class KMultiSelect extends FormAssociatedElement {
   #wasOpen = false;
   #stopPosition: (() => void) | null = null;
   #exitAnim: MotionHandle | null = null;
+  #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
 
@@ -126,6 +128,8 @@ export class KMultiSelect extends FormAssociatedElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
     this.#cleanupOverlay();
   }
 
@@ -228,6 +232,7 @@ export class KMultiSelect extends FormAssociatedElement {
       this.#renderPills();
       if (this.open) this.#renderOptions();
     });
+    this.#cleanupTactile = attachDelegatedTactile(this.#panel, '.option');
   }
 
   protected override update(changed: PropertyValues): void {
@@ -375,7 +380,8 @@ export class KMultiSelect extends FormAssociatedElement {
       box.innerHTML = `<svg viewBox="0 0 16 16">${checkSvg}</svg>`;
 
       const text = document.createElement('span');
-      text.textContent = opt.label;
+      text.className = 'option-label';
+      this.#fillHighlight(text, opt.label, q);
 
       btn.append(box, text);
       btn.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -432,7 +438,7 @@ export class KMultiSelect extends FormAssociatedElement {
     enterTopLayer(this.#panel);
     this.#stopPosition = autoPosition(this.#control, this.#panel, {
       placement: 'bottom-start',
-      offset: 4,
+      offset: 6,
     });
     overlayManager.add({
       id: this.#overlayId,
@@ -471,6 +477,26 @@ export class KMultiSelect extends FormAssociatedElement {
     exitTopLayer(this.#panel);
     overlayManager.remove(this.#overlayId, false);
     this.#wasOpen = false;
+  }
+
+  #fillHighlight(el: HTMLElement, text: string, query: string): void {
+    if (!query) {
+      el.textContent = text;
+      return;
+    }
+    const idx = text.toLowerCase().indexOf(query);
+    if (idx === -1) {
+      el.textContent = text;
+      return;
+    }
+    if (idx > 0) el.append(document.createTextNode(text.slice(0, idx)));
+    const mark = document.createElement('mark');
+    mark.className = 'match';
+    mark.textContent = text.slice(idx, idx + query.length);
+    el.append(mark);
+    if (idx + query.length < text.length) {
+      el.append(document.createTextNode(text.slice(idx + query.length)));
+    }
   }
 
   #syncFormAndValidity(): void {

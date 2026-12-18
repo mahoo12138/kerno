@@ -17,7 +17,7 @@ export const autocompleteStyles = css`
     --_padding-x: ${token('control.paddingX.md')};
     --_font-size: ${token('font.size.sm')};
     --_radius: ${token('shape.radius.control')};
-    --_border: var(--k-autocomplete-border-color, ${token('color.stroke.strong')});
+    --_border: var(--k-autocomplete-border-color, ${token('color.stroke.control')});
 
     display: inline-flex;
     vertical-align: middle;
@@ -60,30 +60,34 @@ export const autocompleteStyles = css`
     gap: ${token('spacing.xs')};
     min-height: var(--k-autocomplete-height, var(--_height));
     padding-inline: var(--_padding-x);
-    border: 2px solid var(--_border);
+    border: 1px solid var(--_border);
     border-radius: var(--k-autocomplete-radius, var(--_radius));
     background: var(--k-autocomplete-bg, ${token('color.bg.layer')});
     color: var(--k-autocomplete-fg, ${token('color.fg.default')});
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     cursor: text;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .base:hover:not(.disabled) {
     --_border: var(
       --k-autocomplete-border-color,
-      color-mix(in srgb, ${token('color.fg.default')} 68%, transparent)
+      color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
     );
   }
 
   :host([open]) .base,
   .base:focus-within:not(.disabled) {
     --_border: var(--k-autocomplete-border-color-focus, ${token('color.accent.default')});
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
   }
 
   :host([data-user-invalid]) .base {
     --_border: ${token('color.status.danger.solid')};
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
   }
 
   .base.disabled {
@@ -91,18 +95,19 @@ export const autocompleteStyles = css`
     background: ${token('color.control.disabled')};
     color: ${token('color.fg.disabled')};
     --_border: ${token('color.stroke.default')};
+    box-shadow: none;
   }
 
   .shape-stroke {
     position: absolute;
-    inset: -2px;
-    width: calc(100% + 4px);
-    height: calc(100% + 4px);
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     pointer-events: none;
     overflow: visible;
     fill: none;
     stroke: var(--_border);
-    stroke-width: 2px;
+    stroke-width: 1.5px;
     transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
@@ -110,6 +115,7 @@ export const autocompleteStyles = css`
   :host([shape='scallop']) .base,
   :host([shape='notch']) .base {
     border-color: transparent;
+    box-shadow: none;
   }
 
   .lead-icon {
@@ -120,6 +126,12 @@ export const autocompleteStyles = css`
     height: 14px;
     color: ${token('color.fg.tertiary')};
     flex-shrink: 0;
+    transition: color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  :host([open]) .lead-icon,
+  .base:focus-within:not(.disabled) .lead-icon {
+    color: ${token('color.accent.text')};
   }
 
   .lead-icon svg {
@@ -156,6 +168,7 @@ export const autocompleteStyles = css`
     justify-content: center;
     width: 20px;
     height: 20px;
+    border-radius: ${token('shape.radius.control')};
     color: ${token('color.fg.secondary')};
     cursor: pointer;
     flex-shrink: 0;
@@ -209,16 +222,21 @@ export const autocompleteStyles = css`
     inset: auto;
     margin: 0;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     z-index: ${token('zIndex.dropdown')};
     min-width: 180px;
-    max-height: 260px;
+    max-height: 268px;
     overflow: auto;
-    padding: 4px 0;
+    padding: 5px;
     border-radius: ${token('shape.radius.overlay')};
     border: 1px solid ${token('color.stroke.control')};
-    background: ${token('color.bg.layerAlt')};
+    background: ${token('color.bg.layer')};
     color: ${token('color.fg.default')};
-    box-shadow: ${token('elevation.4')};
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      ${token('elevation.4')};
     font-family: ${token('font.family.sans')};
   }
 
@@ -227,7 +245,7 @@ export const autocompleteStyles = css`
   }
 
   :host([acrylic]) .listbox {
-    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 82%, transparent);
+    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
     backdrop-filter: blur(${token('surface.acrylic.blur')})
       saturate(${token('surface.acrylic.saturation')});
     -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
@@ -235,50 +253,95 @@ export const autocompleteStyles = css`
     border-color: ${token('surface.acrylic.border')};
   }
 
+  @media (prefers-reduced-transparency: reduce) {
+    :host([acrylic]) .listbox {
+      background: ${token('color.bg.layer')};
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   .option {
     position: relative;
     box-sizing: border-box;
     display: flex;
-    flex-direction: column;
-    gap: 1px;
+    align-items: center;
+    justify-content: space-between;
+    gap: ${token('spacing.sm')};
     width: 100%;
-    padding: 7px ${token('control.paddingX.md')};
-    padding-inline-start: 15px;
+    min-height: 32px;
+    padding: 5px 10px 5px 14px;
+    border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     font-size: ${token('font.size.sm')};
     line-height: ${token('font.lineHeight.tight')};
     color: ${token('color.fg.default')};
     cursor: pointer;
     user-select: none;
-    transition: background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    will-change: transform;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .option[data-pressing]:not([aria-disabled='true']) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   .option::before {
     content: '';
     position: absolute;
-    left: 0;
-    top: 3px;
-    bottom: 3px;
+    left: 4px;
+    top: 50%;
+    z-index: 2;
     width: 3px;
+    height: 14px;
+    border-radius: ${token('radius.full')};
     background: ${token('color.accent.default')};
-    transform: scaleY(0);
+    transform: translateY(-50%) scaleY(0);
     transition: transform ${token('motion.duration.fast')} ${token('motion.easing.decelerate')};
   }
 
+  .option::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      120px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .option[data-hovering]:not([aria-disabled='true'])::after {
+    opacity: 1;
+  }
+
   .option[data-active='true'] {
-    background: color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
+    background: ${token('color.subtle.hover')};
   }
 
   .option[data-active='true']::before {
-    transform: scaleY(1);
+    transform: translateY(-50%) scaleY(0.75);
   }
 
   .option[aria-selected='true'] {
-    background: color-mix(in srgb, ${token('color.accent.default')} 32%, transparent);
-    font-weight: ${token('font.weight.semibold')};
+    background: color-mix(in srgb, ${token('color.accent.default')} 12%, transparent);
+    font-weight: ${token('font.weight.medium')};
+  }
+
+  .option[aria-selected='true']::before {
+    transform: translateY(-50%) scaleY(1);
   }
 
   .option[aria-selected='true'][data-active='true'] {
-    background: color-mix(in srgb, ${token('color.accent.hover')} 42%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.default')} 18%, transparent);
   }
 
   .option[aria-disabled='true'] {
@@ -287,14 +350,61 @@ export const autocompleteStyles = css`
     background: transparent;
   }
 
-  .option[aria-disabled='true']::before {
-    transform: scaleY(0);
+  .option[aria-disabled='true']::before,
+  .option[aria-disabled='true']::after {
+    opacity: 0;
+    transform: translateY(-50%) scaleY(0);
+  }
+
+  .opt-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .opt-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .match {
+    background: color-mix(in srgb, ${token('color.accent.default')} 20%, transparent);
+    color: ${token('color.accent.text')};
+    border-radius: 2px;
+    padding-inline: 1px;
+    font-weight: ${token('font.weight.semibold')};
   }
 
   .opt-desc {
     font-size: ${token('font.size.xs')};
     font-weight: ${token('font.weight.regular')};
     color: ${token('color.fg.tertiary')};
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .opt-check {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: ${token('color.accent.text')};
+  }
+
+  .opt-check svg {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
   .empty {
