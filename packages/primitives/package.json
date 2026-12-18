@@ -232,6 +232,16 @@
       "source": "./src/range-slider/define.ts",
       "default": "./dist/range-slider/define.js"
     },
+    "./text": {
+      "types": "./dist/text/index.d.ts",
+      "source": "./src/text/index.ts",
+      "default": "./dist/text/index.js"
+    },
+    "./text/define": {
+      "types": "./dist/text/define.d.ts",
+      "source": "./src/text/define.ts",
+      "default": "./dist/text/define.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

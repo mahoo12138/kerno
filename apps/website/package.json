@@ -1,0 +1,17 @@
+{
+  "name": "@kerno/website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5175",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@kerno/components": "workspace:^",
+    "@kerno/core": "workspace:^",
+    "@kerno/effects": "workspace:^",
+    "@kerno/primitives": "workspace:^",
+    "@kerno/tokens": "workspace:^"
+  }
+}

@@ -81,7 +81,12 @@ export interface ColorTokens {
 }
 
 export interface FontTokens {
-  family: { sans: string; mono: string };
+  family: {
+    sans: string;
+    /** Optical display stack for large titles and hero numerals. */
+    display: string;
+    mono: string;
+  };
   size: {
     /** 10px — dense meta text (kbd, compact badges). */
     '3xs': string;
@@ -94,9 +99,40 @@ export interface FontTokens {
     xl: string;
     '2xl': string;
     '3xl': string;
+    /** 48px — display scale baseline. */
+    '4xl': string;
   };
   weight: { regular: string; medium: string; semibold: string; bold: string };
   lineHeight: { tight: string; normal: string; relaxed: string };
+  /** Optical letter-spacing steps (tighter at display sizes, wider at micro labels). */
+  tracking: { tighter: string; tight: string; normal: string; wide: string; wider: string };
+  /** Optimal line lengths for readable prose. */
+  measure: { narrow: string; normal: string; wide: string };
+}
+
+export interface TypeRoleTokens {
+  size: string;
+  lineHeight: string;
+  tracking: string;
+  weight: string;
+}
+
+/**
+ * Semantic typography roles (Productive defaults; Expressive overrides via
+ * `[data-k-type-mode="expressive"]`). All line heights align to the 4px grid.
+ */
+export interface TypeTokens {
+  display: TypeRoleTokens;
+  headingXl: TypeRoleTokens;
+  headingLg: TypeRoleTokens;
+  headingMd: TypeRoleTokens;
+  headingSm: TypeRoleTokens;
+  bodyLg: TypeRoleTokens;
+  bodyMd: TypeRoleTokens;
+  bodySm: TypeRoleTokens;
+  labelMd: TypeRoleTokens;
+  labelSm: TypeRoleTokens;
+  micro: TypeRoleTokens;
 }
 
 export interface SpacingTokens {
@@ -208,6 +244,7 @@ export interface FocusTokens {
 export interface KernoTokens {
   color: ColorTokens;
   font: FontTokens;
+  type: TypeTokens;
   spacing: SpacingTokens;
   radius: RadiusTokens;
   shape: ShapeTokens;

@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design principles — Kerno Design System</title>
+  </head>
+  <body>
+    <!-- Mobile Top Bar (using real <k-surface acrylic>) -->
+    <header class="mobile-header">
+      <k-surface acrylic elevation="1" radius="0" class="mobile-header-surface">
+        <div class="mobile-header-inner">
+          <div class="mobile-brand-group">
+            <k-button id="mobile-menu-btn" variant="subtle" size="sm" aria-label="打开导航">
+              ☰
+            </k-button>
+            <button type="button" class="brand-btn" data-page="design-principles">
+              <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+                <path d="M5 2H21L26 7V23L21 26H7L2 21V5L5 2Z" fill="var(--k-color-accent-default)" />
+                <path
+                  d="M9.5 7.5H12.5V13.2L17.6 7.5H21.2L15.6 13.7L21.5 20.5H17.8L13.5 15.4L12.5 16.5V20.5H9.5V7.5Z"
+                  fill="#ffffff"
+                />
+              </svg>
+              <span class="brand-name">Kerno</span>
+            </button>
+          </div>
+          <div class="mobile-actions">
+            <k-button id="mobile-search-btn" variant="subtle" size="sm">Search</k-button>
+            <k-button id="mobile-theme-btn" variant="subtle" size="sm">Theme</k-button>
+          </div>
+        </div>
+      </k-surface>
+    </header>
+
+    <!-- Mobile Navigation Drawer (real <k-drawer>) -->
+    <k-drawer id="mobile-drawer" placement="left" size="sm" label="Kerno Design System" acrylic>
+      <div id="mobile-nav-mount"></div>
+    </k-drawer>
+
+    <div class="site-shell">
+      <!-- Left Fixed Sidebar (Fluent 2 Reference Architecture) -->
+      <aside class="site-sidebar" aria-label="主导航">
+        <div class="sidebar-top">
+          <button type="button" class="brand-btn" data-page="design-principles">
+            <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M5 2H21L26 7V23L21 26H7L2 21V5L5 2Z" fill="var(--k-color-accent-default)" />
+              <path
+                d="M9.5 7.5H12.5V13.2L17.6 7.5H21.2L15.6 13.7L21.5 20.5H17.8L13.5 15.4L12.5 16.5V20.5H9.5V7.5Z"
+                fill="#ffffff"
+              />
+            </svg>
+            <span class="brand-name">Kerno</span>
+          </button>
+
+          <button type="button" id="sidebar-search-btn" class="search-trigger" title="搜索 (快捷键 / 或 ⌘K)">
+            <span>Search</span>
+            <k-kbd size="xs">/</k-kbd>
+          </button>
+        </div>
+
+        <nav id="desktop-nav-mount" class="sidebar-nav"></nav>
+
+        <div class="sidebar-footer">
+          <span class="mono-muted">@kerno/system</span>
+          <k-badge variant="accent">Web Standards</k-badge>
+        </div>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="site-main-wrap">
+        <!-- Desktop Top Utility Bar (Mirrors Fluent 2 Theme Switcher) -->
+        <div class="top-utility-bar">
+          <div class="utility-inner">
+            <k-segmented-control id="theme-control" value="light" size="sm" variant="surface">
+              <k-option value="light">Light</k-option>
+              <k-option value="dark">Dark</k-option>
+              <k-option value="auto">Auto</k-option>
+            </k-segmented-control>
+          </div>
+        </div>
+
+        <!-- Editorial Content + Sticky Right TOC -->
+        <div class="content-grid">
+          <main id="main-content" class="editorial-column"></main>
+
+          <aside class="toc-column" aria-label="本页目录">
+            <div class="toc-sticky">
+              <div class="toc-heading">On this page</div>
+              <nav id="toc-list" class="toc-nav"></nav>
+
+              <k-surface shape="chamfer" radius="10" elevation="1" reveal class="toc-promo">
+                <div class="toc-promo-title">Kerno Effects</div>
+                <p class="toc-promo-desc">
+                  在实时实验室体验 Shape、Acrylic、Elevation、Reveal 与 Pressure。
+                </p>
+                <k-button variant="accent" size="sm" shape="chamfer" data-page="shapes">
+                  打开 Shape 实验室
+                </k-button>
+              </k-surface>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Bottom Feedback & Footer (Mirrors Fluent 2) -->
+        <footer class="site-footer">
+          <div class="footer-inner">
+            <div class="footer-feedback-head">
+              <div>
+                <h3 class="footer-title">Feedback</h3>
+                <p class="footer-sub">分享你对 Kerno 设计语言、令牌体系或 Web Components API 的建议。</p>
+              </div>
+              <k-button id="toggle-feedback-btn" variant="standard" size="sm">提交反馈</k-button>
+            </div>
+
+            <div id="feedback-panel" class="feedback-panel" hidden>
+              <k-form id="feedback-form" layout="vertical">
+                <div class="feedback-row">
+                  <k-form-field label="反馈类型">
+                    <k-select id="fb-type" name="type" value="design">
+                      <k-option value="design">设计语言 / 视觉规范</k-option>
+                      <k-option value="tokens">设计令牌 / 主题系统</k-option>
+                      <k-option value="effects">Shape / Acrylic / Reveal 效果</k-option>
+                      <k-option value="components">Web Components API</k-option>
+                    </k-select>
+                  </k-form-field>
+                  <k-form-field label="当前页面">
+                    <k-input id="fb-page" name="page" value="design-principles" readonly></k-input>
+                  </k-form-field>
+                </div>
+                <k-form-field label="详细说明" required>
+                  <k-textarea
+                    id="fb-message"
+                    name="message"
+                    rows="3"
+                    required
+                    placeholder="描述你的使用场景或改进建议..."
+                  ></k-textarea>
+                </k-form-field>
+                <div class="feedback-actions">
+                  <k-button type="submit" variant="accent" size="sm">提交反馈</k-button>
+                  <k-button id="cancel-feedback-btn" type="button" variant="subtle" size="sm">取消</k-button>
+                </div>
+              </k-form>
+            </div>
+
+            <k-separator></k-separator>
+
+            <div class="footer-bottom">
+              <div class="footer-links">
+                <button type="button" class="text-link" data-page="design-principles">Design principles</button>
+                <button type="button" class="text-link" data-page="shapes">Shapes</button>
+                <button type="button" class="text-link" data-page="web-tokens">Web tokens</button>
+                <button type="button" class="text-link" data-page="components">Components</button>
+              </div>
+              <div class="footer-copy">© 2026 Kerno Design System · Build interfaces with structure.</div>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Global Command Palette (Real <k-command> with shortcut="mod+k" & acrylic) -->
+    <k-command
+      id="site-command"
+      shortcut="mod+k"
+      placeholder="搜索设计原则、Token（如 --k-color-accent）或 64 个 Kerno 组件..."
+      acrylic
+    >
+      <k-command-group heading="Design language">
+        <k-command-item value="page:design-principles">Design principles — 核心设计原则</k-command-item>
+        <k-command-item value="page:color">Color — Azure 品牌色与语义调色板</k-command-item>
+        <k-command-item value="page:elevation">Elevation — 0~5 级空间深度</k-command-item>
+        <k-command-item value="page:shapes">Shapes — 参数化几何实验室</k-command-item>
+        <k-command-item value="page:surface">Surface &amp; Acrylic — 亚克力材质工作室</k-command-item>
+        <k-command-item value="page:reveal">Reveal &amp; Pressure — 光照与 3D 按压</k-command-item>
+        <k-command-item value="page:motion">Motion — 动效曲线与时长</k-command-item>
+        <k-command-item value="page:typography">Typography — 字体层级</k-command-item>
+      </k-command-group>
+      <k-command-group heading="Develop &amp; Reference">
+        <k-command-item value="page:get-started">Get started — 安装与框架接入</k-command-item>
+        <k-command-item value="page:web-tokens">Web tokens — CSS 变量速查</k-command-item>
+        <k-command-item value="page:components">Components — 64 个原生组件目录</k-command-item>
+      </k-command-group>
+      <k-command-group heading="Theme">
+        <k-command-item value="theme:light">切换为浅色主题 (Light)</k-command-item>
+        <k-command-item value="theme:dark">切换为深色主题 (Dark)</k-command-item>
+        <k-command-item value="theme:auto">跟随系统主题 (Auto)</k-command-item>
+      </k-command-group>
+    </k-command>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

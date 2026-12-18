@@ -19,3 +19,4 @@ export * from './kbd/index.js';
 export * from './indicator/index.js';
 export * from './chip/index.js';
 export * from './range-slider/index.js';
+export * from './text/index.js';

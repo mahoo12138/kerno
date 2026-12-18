@@ -60,6 +60,24 @@ importers:
         specifier: workspace:^
         version: link:../../packages/tokens
 
+  apps/website:
+    dependencies:
+      '@kerno/components':
+        specifier: workspace:^
+        version: link:../../packages/components
+      '@kerno/core':
+        specifier: workspace:^
+        version: link:../../packages/core
+      '@kerno/effects':
+        specifier: workspace:^
+        version: link:../../packages/effects
+      '@kerno/primitives':
+        specifier: workspace:^
+        version: link:../../packages/primitives
+      '@kerno/tokens':
+        specifier: workspace:^
+        version: link:../../packages/tokens
+
   packages/components:
     dependencies:
       '@kerno/core':
