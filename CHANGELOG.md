@@ -4,6 +4,13 @@ All notable changes to Kerno are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and all `@kerno/*` packages follow [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-18
+
+### Features
+
+- feat(tokens,primitives,website): implement Kerno Typography Standard, k-text primitive, and Typography Studio (`39bebd0`)
+- feat(effects,primitives,components): unify Kerno aesthetic and tactile physics across pickers, menus, and tree (`63a0332`)
+
 ## [0.3.0] - 2026-12-14
 
 ### Features
