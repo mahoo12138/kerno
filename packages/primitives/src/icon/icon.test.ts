@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './define.js';
-import { KIcon, hasIcon, listIcons, registerIcon } from './index.js';
+import { KIcon, hasIcon, listIcons, loadExtendedIcons, registerIcon } from './index.js';
 
 const mount = async (html: string): Promise<KIcon> => {
   document.body.innerHTML = html;
@@ -48,5 +48,42 @@ describe('<k-icon>', () => {
     );
     const glyph = el.shadowRoot!.querySelector<HTMLElement>('.glyph')!;
     expect(glyph.hidden).toBe(true);
+  });
+
+  it('provides Kerno chamfered workspace, gateway, mesh, device, and media icons via lazy load', async () => {
+    const requiredIcons = [
+      'home',
+      'dashboard',
+      'waveform',
+      'mic',
+      'play',
+      'message',
+      'bluetooth',
+      'gateway',
+      'mesh',
+      'waves',
+      'activity',
+      'spark',
+      'terminal',
+      'bug',
+      'cpu',
+      'sliders',
+      'music',
+      'speaker',
+      'settings',
+    ] as const;
+
+    const first = await mount('<k-icon name="mesh"></k-icon>');
+    await loadExtendedIcons();
+    await first.updateComplete;
+    expect(first.shadowRoot!.querySelector('[part="svg"]')).not.toBeNull();
+
+    for (const name of requiredIcons) {
+      expect(hasIcon(name), `expected built-in icon "${name}"`).toBe(true);
+      const el = await mount(`<k-icon name="${name}"></k-icon>`);
+      const svg = el.shadowRoot!.querySelector<SVGSVGElement>('[part="svg"]');
+      expect(svg, `expected SVG for "${name}"`).not.toBeNull();
+      expect(svg!.children.length, `expected vector geometry for "${name}"`).toBeGreaterThan(0);
+    }
   });
 });

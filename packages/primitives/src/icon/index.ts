@@ -1,3 +1,13 @@
-export { KIcon, type IconSize } from './icon.js';
+export { KIcon, type IconName, type IconSize } from './icon.js';
 export { iconStyles } from './icon.styles.js';
-export { registerIcon, registerIcons, getIcon, hasIcon, listIcons } from './registry.js';
+export {
+  CORE_ICONS,
+  type CoreIconName,
+  type BuiltinIconName,
+  loadExtendedIcons,
+  registerIcon,
+  registerIcons,
+  getIcon,
+  hasIcon,
+  listIcons,
+} from './registry.js';
