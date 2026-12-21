@@ -43,6 +43,7 @@ export {
   type Placement,
   type ScrollMarker,
   type ScrollMarkerInput,
+  type ScrollbarGutter,
   type ScrollbarVariant,
   type TouchMode,
   type TrackClickMode,

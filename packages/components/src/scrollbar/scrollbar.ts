@@ -10,6 +10,7 @@ import type {
   MarkerAlign,
   ScrollMarker,
   ScrollMarkerInput,
+  ScrollbarGutter,
   ScrollbarVariant,
   TouchMode,
   TrackClickMode,
@@ -65,6 +66,8 @@ export class KScrollView extends KernoElement {
 
   /** Built-in visual style (`'fluent' | 'classic' | 'minimal'`). */
   @prop({ reflect: true }) accessor variant: ScrollbarVariant = 'fluent';
+  /** Scrollbar gutter reservation mode (`'overlay' | 'stable' | 'auto'`). */
+  @prop({ reflect: true }) accessor gutter: ScrollbarGutter = 'overlay';
   /** Vertical bar visibility mode (`'auto' | 'always' | 'hidden'`). */
   @prop({ reflect: true }) accessor vertical: AxisVisibility = 'auto';
   /** Horizontal bar visibility mode (`'auto' | 'always' | 'hidden'`). */

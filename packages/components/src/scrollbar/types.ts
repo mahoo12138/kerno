@@ -16,6 +16,8 @@ export type MarkerAlign = 'center' | 'start';
 
 export type ScrollbarVariant = 'fluent' | 'classic' | 'minimal';
 
+export type ScrollbarGutter = 'overlay' | 'stable' | 'auto';
+
 export type HidePart = 'thumb' | 'button' | 'track' | 'corner' | 'marker' | 'card';
 
 export interface ScrollMarker {

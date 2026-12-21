@@ -528,8 +528,26 @@ export const scrollViewStyles = css`
   .viewport {
     position: absolute;
     inset: 0;
+    box-sizing: border-box;
     overflow: auto;
     outline: none;
+  }
+
+  :host([gutter='stable']:not([vertical='hidden'])) .viewport {
+    padding-inline-end: var(--k-scrollbar-thickness);
+  }
+
+  :host([gutter='stable']:not([horizontal='hidden'])) .viewport {
+    padding-block-end: var(--k-scrollbar-horizontal-size, 0px);
+  }
+
+  :host([gutter='stable'][horizontal='always']) .viewport {
+    padding-block-end: var(--k-scrollbar-thickness);
+  }
+
+  :host([gutter='auto']) .viewport {
+    padding-inline-end: var(--k-scrollbar-vertical-size, 0px);
+    padding-block-end: var(--k-scrollbar-horizontal-size, 0px);
   }
 
   .viewport:focus-visible {
@@ -545,6 +563,14 @@ export const scrollViewStyles = css`
       display: none;
       width: 0;
       height: 0;
+    }
+  }
+
+  @media (forced-colors: active), print {
+    :host([gutter='stable']) .viewport,
+    :host([gutter='auto']) .viewport {
+      padding-inline-end: 0;
+      padding-block-end: 0;
     }
   }
 

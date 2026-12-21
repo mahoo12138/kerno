@@ -284,4 +284,47 @@ describe('<k-scroll-view> & <k-scrollbar>', () => {
     expect(document.getElementById('k-scrollbar-document-hide')).toBeNull();
     warn.mockRestore();
   });
+
+  it('reserves scrollbar gutter in stable and auto modes without affecting overlay default', async () => {
+    document.body.innerHTML = `
+      <k-scroll-view style="width: 240px; height: 160px">
+        <div class="body" style="height: 80px">Short content</div>
+      </k-scroll-view>
+    `;
+    const view = document.querySelector('k-scroll-view') as KScrollView;
+    const body = view.querySelector<HTMLElement>('.body')!;
+    await view.updateComplete;
+    view.flush();
+
+    expect(view.gutter).toBe('overlay');
+    expect(getComputedStyle(view.viewport).paddingInlineEnd).toBe('0px');
+
+    // Stable reserves gutter even without overflow and adapts to variant thickness
+    view.gutter = 'stable';
+    await view.updateComplete;
+    view.flush();
+    expect(getComputedStyle(view.viewport).paddingInlineEnd).toBe('12px');
+
+    view.variant = 'classic';
+    await view.updateComplete;
+    view.flush();
+    expect(getComputedStyle(view.viewport).paddingInlineEnd).toBe('17px');
+
+    view.vertical = 'hidden';
+    await view.updateComplete;
+    view.flush();
+    expect(getComputedStyle(view.viewport).paddingInlineEnd).toBe('0px');
+
+    // Auto reserves gutter only when overflow causes the bar to display
+    view.variant = 'fluent';
+    view.vertical = 'auto';
+    view.gutter = 'auto';
+    await view.updateComplete;
+    view.flush();
+    expect(getComputedStyle(view.viewport).paddingInlineEnd).toBe('0px');
+
+    body.style.height = '600px';
+    view.flush();
+    expect(getComputedStyle(view.viewport).paddingInlineEnd).toBe('12px');
+  });
 });
