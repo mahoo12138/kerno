@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="./apps/website/public/kerno-logo.svg" alt="Kerno Logo" width="56" height="56" />
+</p>
+
 # Kerno — 项目实现概要
 
 ## 1. 品牌与定位

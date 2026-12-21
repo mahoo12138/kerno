@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="k-stem-d" x1="4" y1="3" x2="11" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#5f8cff" />
+      <stop offset="100%" stop-color="#2a52d9" />
+    </linearGradient>
+    <linearGradient id="k-upper-d" x1="13" y1="19" x2="28.5" y2="3" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3d6bf5" />
+      <stop offset="100%" stop-color="#8db1ff" />
+    </linearGradient>
+    <linearGradient id="k-lower-d" x1="15.5" y1="16" x2="28.5" y2="29" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#dbe7ff" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#8db1ff" stop-opacity="0.72" />
+    </linearGradient>
+  </defs>
+  <path d="M6 3H9L11 5V27L9 29H6L4 27V5L6 3Z" fill="url(#k-stem-d)" />
+  <path d="M13 13L23 3H27L28.5 4.5L14 19L13 18V13Z" fill="url(#k-upper-d)" />
+  <path d="M15.5 20L19.5 16L28.5 27.5L27 29H22.5L15.5 20Z" fill="url(#k-lower-d)" />
+</svg>

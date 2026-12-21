@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .k-stem { fill: #2141ad; }
+    .k-upper { fill: #3d6bf5; }
+    .k-lower { fill: #8db1ff; }
+    @media (prefers-color-scheme: dark) {
+      .k-stem { fill: #3d6bf5; }
+      .k-upper { fill: #5f8cff; }
+      .k-lower { fill: #b8cfff; }
+    }
+  </style>
+  <path class="k-stem" d="M6 3H9L11 5V27L9 29H6L4 27V5L6 3Z" />
+  <path class="k-upper" d="M13 13L23 3H27L28.5 4.5L14 19L13 18V13Z" />
+  <path class="k-lower" d="M15.5 20L19.5 16L28.5 27.5L27 29H22.5L15.5 20Z" />
+</svg>

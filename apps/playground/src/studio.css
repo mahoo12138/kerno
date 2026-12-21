@@ -63,18 +63,10 @@ body {
 }
 
 .brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--k-radius-md);
-  background: linear-gradient(135deg, var(--k-color-accent-default), #14b8a6);
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: -0.04em;
-  box-shadow: var(--k-elevation-2);
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
+  display: block;
 }
 
 .brand-title {

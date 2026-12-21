@@ -414,7 +414,7 @@ const DETAILED_DOCS: ComponentDoc[] = [
         name: 'acrylic',
         type: 'boolean',
         defaultVal: 'false',
-        desc: '开启亚克力背景模糊、叠色与 64×64 噪点',
+        desc: '开启亚克力背景模糊、叠色与 128×128 噪点',
       },
       {
         name: 'reduced-transparency',
