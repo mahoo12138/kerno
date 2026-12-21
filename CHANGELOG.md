@@ -4,6 +4,18 @@ All notable changes to Kerno are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and all `@kerno/*` packages follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-21
+
+### Features
+
+- feat(website,playground): enrich design language studios and roll out Kerno brand mark (`201decb`)
+- feat(components,business,website): add k-sidebar, k-nav-group, business packages, and website sidebar refactor (`8e9afe8`)
+- feat(primitives,components): align Kerno acrylic, tactile, reveal, and elevation across 23 components (`76856e7`)
+
+### Maintenance
+
+- chore: ignore local .pnpm-store cache directory (`812273c`)
+
 ## [0.4.0] - 2026-12-18
 
 ### Features

@@ -7,7 +7,15 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const PUBLISH_PACKAGES = ['tokens', 'core', 'effects', 'primitives', 'components'];
+const PUBLISH_PACKAGES = [
+  'tokens',
+  'core',
+  'effects',
+  'primitives',
+  'components',
+  'business-marketing',
+  'business-health',
+];
 
 function run(cmd, args, opts = {}) {
   return execFileSync(cmd, args, {
