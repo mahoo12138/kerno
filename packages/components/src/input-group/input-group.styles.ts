@@ -5,12 +5,12 @@ import { token } from '@kerno/tokens';
  * Public customization surface for `<k-input-group>`:
  *
  * --k-input-group-radius
- * --k-input-group-overlap  (defaults to 2px to collapse Kerno's 2px control borders)
+ * --k-input-group-overlap  (defaults to 1px to collapse Kerno's 1px control borders)
  */
 export const inputGroupStyles = css`
   :host {
     --_radius: var(--k-input-group-radius, ${token('shape.radius.control')});
-    --_overlap: var(--k-input-group-overlap, 2px);
+    --_overlap: var(--k-input-group-overlap, 1px);
 
     display: flex;
     width: 100%;
@@ -39,7 +39,7 @@ export const inputGroupStyles = css`
     z-index: 0;
   }
 
-  /* Collapse adjacent 2px borders seamlessly */
+  /* Collapse adjacent 1px borders seamlessly */
   ::slotted([data-group-pos='middle']),
   ::slotted([data-group-pos='last']) {
     margin-inline-start: calc(var(--_overlap) * -1);
@@ -89,7 +89,8 @@ export const inputGroupStyles = css`
     justify-content: center;
     flex-shrink: 0;
     padding-inline: ${token('spacing.sm')};
-    border: 2px solid ${token('color.stroke.strong')};
+    border: 1px solid ${token('color.stroke.control')};
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     background: ${token('color.bg.layerAlt')};
     color: ${token('color.fg.secondary')};
     font-family: ${token('font.family.sans')};

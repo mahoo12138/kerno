@@ -50,7 +50,7 @@ export const pinInputStyles = css`
     width: var(--_cell);
     height: var(--_cell);
     padding: 0;
-    border: 2px solid var(--k-pin-input-border-color, ${token('color.stroke.strong')});
+    border: 1px solid var(--k-pin-input-border-color, ${token('color.stroke.control')});
     border-radius: var(--_radius);
     background: var(--k-pin-input-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};
@@ -60,10 +60,12 @@ export const pinInputStyles = css`
     font-variant-numeric: tabular-nums;
     text-align: center;
     caret-color: ${token('color.accent.default')};
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     outline: none;
     transition:
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .cell::placeholder {
@@ -74,25 +76,27 @@ export const pinInputStyles = css`
   .cell:hover:not(:disabled):not(:focus) {
     border-color: var(
       --k-pin-input-border-color,
-      color-mix(in srgb, ${token('color.fg.default')} 72%, transparent)
+      color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
     );
   }
 
   .cell:focus {
     border-color: var(--k-pin-input-border-color-focus, ${token('color.accent.default')});
     background: color-mix(in srgb, ${token('color.accent.default')} 6%, ${token('color.bg.layer')});
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
   }
 
   .cell.filled:not(:focus) {
     border-color: color-mix(
       in srgb,
       ${token('color.accent.default')} 55%,
-      ${token('color.stroke.strong')}
+      ${token('color.stroke.control')}
     );
   }
 
   :host([data-user-invalid]) .cell {
     border-color: ${token('color.status.danger.solid')};
+    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
   }
 
   .cell:disabled {
@@ -100,5 +104,6 @@ export const pinInputStyles = css`
     background: ${token('color.control.disabled')};
     color: ${token('color.fg.disabled')};
     border-color: ${token('color.stroke.default')};
+    box-shadow: none;
   }
 `;
