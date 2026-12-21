@@ -62,6 +62,11 @@
       "source": "./src/icon/define.ts",
       "default": "./dist/icon/define.js"
     },
+    "./icons": {
+      "types": "./dist/icon/kerno-icons.d.ts",
+      "source": "./src/icon/kerno-icons.ts",
+      "default": "./dist/icon/kerno-icons.js"
+    },
     "./input": {
       "types": "./dist/input/index.d.ts",
       "source": "./src/input/index.ts",

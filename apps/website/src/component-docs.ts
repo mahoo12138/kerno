@@ -11,7 +11,8 @@ import {
   type KStepper,
   type KTable,
 } from '@kerno/components';
-import type { KSwitch } from '@kerno/primitives';
+import { listIcons, type KInput, type KSwitch } from '@kerno/primitives';
+import { registerKernoIcons } from '@kerno/primitives/icons';
 
 export interface PropDoc extends Record<string, unknown> {
   name: string;
@@ -1655,18 +1656,69 @@ const COMPACT_SPECS: CompactSpec[] = [
     tag: '<k-icon>',
     className: 'KIcon',
     pkg: '@kerno/primitives',
-    summary: '统一 SVG 图标容器，配套 registerIcon(name, svg) 支持按需注册自定义图标集。',
-    guidance: '装饰性图标可省略 label；独立图标按钮必须传入语义化 label。',
-    previewHtml: `<div style="display:flex;align-items:center;gap:14px"><k-badge variant="accent">registerIcon(name, svg)</k-badge><k-badge variant="neutral">sm / md / lg</k-badge></div>`,
-    code: `import { registerIcon } from '@kerno/primitives';\nregisterIcon('spark', '<svg ...></svg>');\n<!-- <k-icon name="spark" size="md"></k-icon> -->`,
+    summary:
+      '统一 SVG 图标容器，内置 98 枚采用 Kerno 45° 切角几何语言的常用矢量图标（涵盖导航、网关/Mesh、硬件诊断、语音媒体与系统操作），并支持 registerIcon(name, svg) 按需扩展。',
+    guidance:
+      '遵循 16×16 光学栅格与 1.5px 统一线宽，装饰性图标可省略 label；独立图标按钮必须传入语义化 label。点击下方任意图标即可复制对应标签。',
+    previewHtml: `
+      <div style="width:100%;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <k-input id="doc-icon-filter" placeholder="搜索内置图标（如 mesh / bluetooth / waveform / cpu）..." clearable style="flex:1;min-width:220px"></k-input>
+          <k-badge id="doc-icon-count" variant="accent"></k-badge>
+        </div>
+        <div id="doc-icon-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:280px;overflow:auto;padding:2px"></div>
+      </div>
+    `,
+    code: `<!-- 直接使用内置 Kerno 切角几何图标 -->
+<k-icon name="home" size="md"></k-icon>
+<k-icon name="waveform" size="md"></k-icon>
+<k-icon name="bluetooth" size="md"></k-icon>
+<k-icon name="mesh" size="md"></k-icon>
+<k-icon name="terminal" size="md"></k-icon>
+<k-icon name="settings" size="md"></k-icon>
+
+<!-- 按需注册自定义图标 -->
+import { registerIcon } from '@kerno/primitives';
+registerIcon('custom-mark', '<svg viewBox="0 0 16 16">...</svg>');`,
     props: [
       {
         name: 'name / size / label / spin',
-        type: 'string / boolean',
+        type: 'IconName / IconSize / string / boolean',
         defaultVal: "'' / 'md' / '' / false",
-        desc: '图标名、尺寸、无障碍标签与旋转动画',
+        desc: '内置图标名（带 TS 自动补全）、尺寸、无障碍标签与旋转动画',
       },
     ],
+    mount: (root) => {
+      const grid = root.querySelector<HTMLElement>('#doc-icon-grid');
+      const count = root.querySelector<HTMLElement>('#doc-icon-count');
+      const filter = root.querySelector<KInput>('#doc-icon-filter');
+      if (!grid) return;
+
+      registerKernoIcons();
+      const allNames = listIcons();
+      const render = (keyword = '') => {
+        const q = keyword.trim().toLowerCase();
+        const items = q ? allNames.filter((n) => n.toLowerCase().includes(q)) : allNames;
+        if (count) count.textContent = `${items.length} / ${allNames.length}`;
+        grid.innerHTML = items
+          .map(
+            (name) =>
+              `<button type="button" data-icon="${name}" title="点击复制 <k-icon name=&quot;${name}&quot;></k-icon>" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px;border:1px solid var(--k-color-stroke-default);border-radius:6px;background:var(--k-color-bg-subtle);color:var(--k-color-fg-primary);cursor:pointer;font-size:11px;line-height:1.2"><k-icon name="${name}" size="lg"></k-icon><span style="color:var(--k-color-fg-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${name}</span></button>`,
+          )
+          .join('');
+      };
+
+      render();
+      filter?.addEventListener('input', () => render(filter.value));
+      grid.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-icon]');
+        const name = btn?.dataset.icon;
+        if (!name) return;
+        const snippet = `<k-icon name="${name}"></k-icon>`;
+        navigator.clipboard?.writeText(snippet).catch(() => {});
+        toast.info(`已复制 ${snippet}`, { placement: 'top-end', acrylic: true, duration: 2000 });
+      });
+    },
   },
   {
     slug: 'indicator',

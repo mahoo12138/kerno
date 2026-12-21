@@ -1,8 +1,9 @@
 import { KernoElement, prop, type PropertyValues } from '@kerno/core';
 import { iconStyles } from './icon.styles.js';
-import { getIcon, onIconRegistered } from './registry.js';
+import { getIcon, loadExtendedIcons, onIconRegistered, type BuiltinIconName } from './registry.js';
 
 export type IconSize = 'sm' | 'md' | 'lg' | (string & {});
+export type IconName = BuiltinIconName | (string & {});
 
 /**
  * Unified vector icon component. Renders a named icon from the registry or
@@ -22,8 +23,8 @@ export class KIcon extends KernoElement {
   static override styles = iconStyles;
   static override template = /* html */ `<span part="base" class="base"><slot></slot><span class="glyph"></span></span>`;
 
-  /** Registered icon name (e.g. `'check'`, `'search'`, `'close'`). */
-  @prop({ reflect: true }) accessor name = '';
+  /** Registered icon name (e.g. `'home'`, `'mesh'`, `'bluetooth'`, `'settings'`). */
+  @prop({ reflect: true }) accessor name: IconName = '';
 
   /**Preset size (`'sm' | 'md' | 'lg'`) or raw CSS length (e.g. `'24px'`). */
   @prop({ reflect: true }) accessor size: IconSize = '';
@@ -87,6 +88,7 @@ export class KIcon extends KernoElement {
     const raw = this.name ? getIcon(this.name) : undefined;
     if (!raw) {
       this.#glyph.innerHTML = '';
+      if (this.name) void loadExtendedIcons();
       return;
     }
     if (raw.startsWith('<svg')) {
