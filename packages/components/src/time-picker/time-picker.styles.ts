@@ -271,6 +271,7 @@ export const timePickerStyles = css`
 
   .cell {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -279,15 +280,18 @@ export const timePickerStyles = css`
     padding: 4px 10px;
     border: 1px solid transparent;
     border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     font-family: ${token('font.family.mono')};
     font-size: ${token('font.size.xs')};
     font-variant-numeric: tabular-nums;
     color: ${token('color.fg.default')};
     cursor: pointer;
     flex-shrink: 0;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .cell:hover:not(:disabled) {
@@ -333,14 +337,19 @@ export const timePickerStyles = css`
 
   .footer-btn {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     padding: 4px 10px;
     border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     font-size: ${token('font.size.xs')};
     font-weight: ${token('font.weight.medium')};
     color: ${token('color.accent.text')};
     cursor: pointer;
-    transition: background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    will-change: transform;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .footer-btn:hover {
@@ -355,5 +364,41 @@ export const timePickerStyles = css`
 
   .footer-btn.primary:hover {
     background: ${token('color.accent.hover')};
+  }
+
+  .cell[data-pressing]:not(:disabled),
+  .footer-btn[data-pressing]:not(:disabled) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .cell::after,
+  .footer-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      56px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 16%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .cell[aria-selected='true']::after,
+  .footer-btn.primary::after {
+    background: radial-gradient(
+      56px circle at var(--_kx, 50%) var(--_ky, 50%),
+      rgba(255, 255, 255, 0.22),
+      transparent 72%
+    );
+  }
+
+  .cell[data-hovering]:not(:disabled)::after,
+  .footer-btn[data-hovering]:not(:disabled)::after {
+    opacity: 1;
   }
 `;

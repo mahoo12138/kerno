@@ -95,11 +95,41 @@ export const buttonStyles = css`
     white-space: nowrap;
     user-select: none;
     cursor: pointer;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      transform ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
       color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .base[data-pressing]:not(:disabled) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .base::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      110px circle at var(--_kx, 50%) var(--_ky, 50%),
+      var(--_spot, color-mix(in srgb, ${token('color.accent.default')} 14%, transparent)),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  :host([variant='accent']) .base {
+    --_spot: rgba(255, 255, 255, 0.22);
+  }
+
+  .base[data-hovering]:not(:disabled)::after {
+    opacity: 1;
   }
 
   :host([shape='chamfer']) .base,
@@ -140,7 +170,6 @@ export const buttonStyles = css`
     background: var(--k-button-bg-active, var(--_bg-active));
     border-color: transparent;
     color: var(--k-button-fg, var(--_fg-active));
-    transform: scale(0.985);
   }
 
   .base:active:not(:disabled) .shape-stroke {

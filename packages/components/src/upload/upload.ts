@@ -6,6 +6,7 @@ import {
   uniqueId,
   type PropertyValues,
 } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { uploadStyles } from './upload.styles.js';
 
@@ -89,11 +90,18 @@ export class KUpload extends FormAssociatedElement {
   #list!: HTMLUListElement;
 
   #entries: UploadFileEntry[] = [];
+  #cleanupTactile: (() => void) | null = null;
 
   constructor() {
     super();
     // Forward host aria-label / aria-labelledby / <label for> to the focused dropzone button.
     new AriaForwardingController(this, { getTarget: () => this.#dropzone });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
   }
 
   /** Current file queue snapshot. */
@@ -208,6 +216,13 @@ export class KUpload extends FormAssociatedElement {
     this.#list = this.renderRoot.querySelector('.list') as HTMLUListElement;
 
     this.#dropIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('upload') ?? ''}</svg>`;
+
+    this.#cleanupTactile = attachTactileFeedback(this.#dropzone, {
+      maxTilt: 1.5,
+      pressScale: 0.992,
+      ripple: false,
+      isDisabled: () => this.isDisabled,
+    });
 
     this.#dropzone.addEventListener('click', () => {
       if (this.isDisabled) return;

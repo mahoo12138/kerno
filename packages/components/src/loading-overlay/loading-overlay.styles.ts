@@ -39,15 +39,17 @@ export const loadingOverlayStyles = css`
   }
 
   :host([acrylic]) {
-    backdrop-filter: blur(var(--k-loading-overlay-blur, 6px)) saturate(140%);
-    -webkit-backdrop-filter: blur(var(--k-loading-overlay-blur, 6px)) saturate(140%);
+    backdrop-filter: blur(var(--k-loading-overlay-blur, 6px))
+      saturate(${token('surface.acrylic.saturation')});
+    -webkit-backdrop-filter: blur(var(--k-loading-overlay-blur, 6px))
+      saturate(${token('surface.acrylic.saturation')});
   }
 
   @media (prefers-reduced-transparency: reduce) {
     :host([acrylic]) {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-      background: ${token('color.bg.layer')};
+      background: var(--k-loading-overlay-bg, ${token('surface.acrylic.fallback')});
     }
   }
 

@@ -1,4 +1,5 @@
 import { KernoElement, LocalizeController, emit, prop, type PropertyValues } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { navItemStyles, navStyles } from './navigation.styles.js';
 
 export type NavOrientation = 'horizontal' | 'vertical';
@@ -33,11 +34,18 @@ export class KNavItem extends KernoElement {
   @prop({ type: Boolean, reflect: true }) accessor disabled = false;
 
   #base!: HTMLButtonElement;
+  #cleanupTactile: (() => void) | null = null;
 
   override connectedCallback(): void {
     super.connectedCallback();
     const nav = this.closest('k-nav');
     if (nav instanceof KNav) nav.notifyItemsChanged();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
   }
 
   override click(): void {
@@ -47,6 +55,11 @@ export class KNavItem extends KernoElement {
 
   protected override setup(): void {
     this.#base = this.renderRoot.querySelector('.base') as HTMLButtonElement;
+    this.#cleanupTactile = attachTactileFeedback(this.#base, {
+      maxTilt: 2.5,
+      pressScale: 0.985,
+      isDisabled: () => this.disabled,
+    });
     for (const slot of this.renderRoot.querySelectorAll<HTMLSlotElement>('slot[name]')) {
       const sync = (): void => {
         slot.parentElement?.classList.toggle('has-content', slot.assignedNodes().length > 0);
@@ -86,6 +99,7 @@ export class KNav extends KernoElement {
   @prop({ reflect: true }) accessor value = '';
   @prop({ reflect: true }) accessor orientation: NavOrientation = 'horizontal';
   @prop({ reflect: true }) accessor label = '';
+  @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
 
   #nav!: HTMLElement;
 

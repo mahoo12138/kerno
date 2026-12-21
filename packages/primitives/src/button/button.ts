@@ -4,6 +4,7 @@ import {
   prop,
   type PropertyValues,
 } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { buttonStyles } from './button.styles.js';
@@ -58,6 +59,7 @@ export class KButton extends FormAssociatedElement {
 
   #base!: HTMLButtonElement;
   #spinnerEl: HTMLSpanElement | null = null;
+  #cleanupTactile: (() => void) | null = null;
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#base ?? null,
     getKind: () => this.shape,
@@ -71,6 +73,12 @@ export class KButton extends FormAssociatedElement {
     new AriaForwardingController(this, { getTarget: () => this.#base });
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
+  }
+
   override click(): void {
     if (this.#base) this.#base.click();
     else super.click();
@@ -78,6 +86,12 @@ export class KButton extends FormAssociatedElement {
 
   protected override setup(): void {
     this.#base = this.renderRoot.querySelector('.base') as HTMLButtonElement;
+    this.#cleanupTactile = attachTactileFeedback(this.#base, {
+      maxTilt: 3.5,
+      pressScale: 0.98,
+      ripple: false,
+      isDisabled: () => this.isDisabled || this.loading,
+    });
     for (const slot of this.renderRoot.querySelectorAll<HTMLSlotElement>('slot[name]')) {
       const sync = (): void => {
         slot.parentElement?.classList.toggle('has-content', slot.assignedNodes().length > 0);

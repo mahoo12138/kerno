@@ -40,6 +40,7 @@ export const chipStyles = css`
 
   .chip {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -49,6 +50,7 @@ export const chipStyles = css`
     padding-inline: var(--_pad-x);
     border: 2px solid ${token('color.stroke.control')};
     border-radius: var(--_radius);
+    overflow: hidden;
     background: ${token('color.bg.layer')};
     color: ${token('color.fg.default')};
     font-size: var(--_font-size);
@@ -57,10 +59,43 @@ export const chipStyles = css`
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .chip[data-pressing]:not(:disabled) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .chip::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      90px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .chip[data-hovering]:not(:disabled)::after {
+    opacity: 1;
+  }
+
+  .check,
+  .label {
+    position: relative;
+    z-index: 1;
   }
 
   .chip:hover:not(:disabled) {

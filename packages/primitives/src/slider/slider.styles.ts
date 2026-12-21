@@ -123,20 +123,24 @@ export const sliderStyles = css`
     border-radius: ${token('radius.full')};
     border: 1.5px solid transparent;
     background: var(--k-slider-thumb-bg, ${token('color.accent.default')});
+    box-shadow: ${token('elevation.1')};
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       transform ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .range:hover:not(:disabled)::-webkit-slider-thumb {
     background: var(--k-slider-thumb-hover-bg, ${token('color.accent.hover')});
     border-color: var(--k-slider-thumb-border-hover, ${token('color.accent.borderHover')});
+    box-shadow: ${token('elevation.2')};
   }
 
   .range:active:not(:disabled)::-webkit-slider-thumb {
     background: var(--k-slider-thumb-active-bg, ${token('color.accent.active')});
     border-color: transparent;
+    box-shadow: ${token('elevation.1')};
   }
 
   .range:focus-visible::-webkit-slider-thumb {
@@ -151,20 +155,24 @@ export const sliderStyles = css`
     border-radius: ${token('radius.full')};
     border: 1.5px solid transparent;
     background: var(--k-slider-thumb-bg, ${token('color.accent.default')});
+    box-shadow: ${token('elevation.1')};
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       transform ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .range:hover:not(:disabled)::-moz-range-thumb {
     background: var(--k-slider-thumb-hover-bg, ${token('color.accent.hover')});
     border-color: var(--k-slider-thumb-border-hover, ${token('color.accent.borderHover')});
+    box-shadow: ${token('elevation.2')};
   }
 
   .range:active:not(:disabled)::-moz-range-thumb {
     background: var(--k-slider-thumb-active-bg, ${token('color.accent.active')});
     border-color: transparent;
+    box-shadow: ${token('elevation.1')};
   }
 
   .range:focus-visible::-moz-range-thumb {

@@ -5,6 +5,7 @@ import {
   prop,
   type PropertyValues,
 } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { getIcon } from '../icon/registry.js';
 import { chipGroupStyles, chipStyles } from './chip.styles.js';
 
@@ -39,6 +40,7 @@ export class KChip extends FormAssociatedElement {
 
   #button!: HTMLButtonElement;
   #checkEl!: HTMLSpanElement;
+  #cleanupTactile: (() => void) | null = null;
   #defaultChecked = false;
   #defaultCaptured = false;
   #explicitVariant = false;
@@ -63,6 +65,12 @@ export class KChip extends FormAssociatedElement {
     }
     super.connectedCallback();
     emit(this, 'k-chip-connect', { chip: this });
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
   }
 
   override formResetCallback(): void {
@@ -101,6 +109,11 @@ export class KChip extends FormAssociatedElement {
     this.#button = this.renderRoot.querySelector('.chip') as HTMLButtonElement;
     this.#checkEl = this.renderRoot.querySelector('.check') as HTMLSpanElement;
     this.#checkEl.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('check') ?? ''}</svg>`;
+    this.#cleanupTactile = attachTactileFeedback(this.#button, {
+      maxTilt: 3.5,
+      pressScale: 0.975,
+      isDisabled: () => this.isDisabled || this.#button.disabled,
+    });
 
     this.#button.addEventListener('click', () => {
       if (this.isDisabled || this.#button.disabled) return;

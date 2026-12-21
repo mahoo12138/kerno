@@ -10,6 +10,7 @@ import {
   uniqueId,
   type PropertyValues,
 } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { NativeDialogController } from '../dialog/native-dialog.js';
 import { commandGroupStyles, commandItemStyles, commandStyles } from './command.styles.js';
@@ -126,15 +127,29 @@ export class KCommandItem extends KernoElement {
   @prop({ type: Boolean, reflect: true }) accessor disabled = false;
   @prop({ type: Boolean, reflect: true }) accessor active = false;
 
+  #base!: HTMLDivElement;
   #shortcutEl!: HTMLSpanElement;
+  #cleanupTactile: (() => void) | null = null;
 
   /** Normalized text label used by command filtering. */
   get labelText(): string {
     return (this.textContent ?? '').replace(/\s+/g, ' ').trim();
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
+  }
+
   protected override setup(): void {
+    this.#base = this.renderRoot.querySelector('.base') as HTMLDivElement;
     this.#shortcutEl = this.renderRoot.querySelector('.shortcut') as HTMLSpanElement;
+    this.#cleanupTactile = attachTactileFeedback(this.#base, {
+      maxTilt: 2.5,
+      pressScale: 0.985,
+      isDisabled: () => this.disabled,
+    });
     if (!this.id) this.id = uniqueId('k-cmd-item');
     this.setAttribute('role', 'option');
 

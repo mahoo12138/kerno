@@ -12,6 +12,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { getIcon } from '@kerno/primitives/icon';
@@ -83,6 +84,7 @@ export class KTimePicker extends FormAssociatedElement {
   #wasOpen = false;
   #stopPosition: (() => void) | null = null;
   #exitAnim: MotionHandle | null = null;
+  #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
 
@@ -107,6 +109,8 @@ export class KTimePicker extends FormAssociatedElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
     this.#cleanupOverlay();
   }
 
@@ -128,6 +132,12 @@ export class KTimePicker extends FormAssociatedElement {
 
     this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
     this.#clockIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('clock') ?? ''}</svg>`;
+
+    this.#cleanupTactile = attachDelegatedTactile(this.#panel, '.cell, .footer-btn', {
+      maxTilt: 3,
+      pressScale: 0.96,
+      isDisabled: (el) => (el as HTMLButtonElement).disabled,
+    });
 
     this.#trigger.addEventListener('click', () => {
       if (this.isDisabled) return;

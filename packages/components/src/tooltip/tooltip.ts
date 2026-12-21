@@ -37,6 +37,7 @@ export class KTooltip extends KernoElement {
   @prop({ type: Number }) accessor offset = 6;
   @prop({ type: Number }) accessor delay = 0;
   @prop({ type: Boolean, reflect: true }) accessor disabled = false;
+  @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
 
   readonly #overlayId = uniqueId('k-tooltip');
 

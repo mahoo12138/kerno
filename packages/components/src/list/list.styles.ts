@@ -52,11 +52,40 @@ export const listItemStyles = css`
     gap: ${token('spacing.md')};
     width: 100%;
     padding: var(--k-list-item-padding, 10px 14px);
+    overflow: hidden;
     color: ${token('color.fg.default')};
     font-size: ${token('font.size.sm')};
     line-height: ${token('font.lineHeight.tight')};
     outline: none;
-    transition: background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    will-change: transform;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .base[data-pressing] {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .base::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      140px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 12%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  :host([interactive]:not([disabled])) .base[data-hovering]::after,
+  :host([data-selectable]:not([disabled])) .base[data-hovering]::after {
+    opacity: 1;
   }
 
   .base::before {
@@ -65,6 +94,7 @@ export const listItemStyles = css`
     left: 0;
     top: 4px;
     bottom: 4px;
+    z-index: 2;
     width: 3px;
     background: ${token('color.accent.default')};
     transform: scaleY(0);

@@ -21,6 +21,7 @@ export const tabStyles = css`
     min-height: ${token('control.height.md')};
     padding: 0 ${token('spacing.md')};
     border-radius: ${token('radius.md')};
+    overflow: hidden;
     color: ${token('color.fg.secondary')};
     font-family: ${token('font.family.sans')};
     font-size: ${token('font.size.sm')};
@@ -28,9 +29,36 @@ export const tabStyles = css`
     cursor: pointer;
     user-select: none;
     white-space: nowrap;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .base[data-pressing]:not(:disabled) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .base::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      110px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .base[data-hovering]:not(:disabled)::before {
+    opacity: 1;
   }
 
   .base:hover:not(:disabled) {
@@ -61,6 +89,7 @@ export const tabStyles = css`
     left: ${token('spacing.sm')};
     right: ${token('spacing.sm')};
     bottom: 0;
+    z-index: 2;
     height: 3px;
     border-radius: ${token('radius.full')};
     background: ${token('color.accent.default')};
@@ -90,6 +119,10 @@ export const tabStyles = css`
   .base:disabled {
     cursor: default;
     color: ${token('color.fg.disabled')};
+  }
+
+  .base:disabled::before {
+    opacity: 0;
   }
 `;
 

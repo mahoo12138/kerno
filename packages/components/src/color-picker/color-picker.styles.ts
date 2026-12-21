@@ -73,16 +73,22 @@ export const colorPickerStyles = css`
   :host([acrylic]:not([bare])) .shell {
     background:
       radial-gradient(120% 72% at 50% 0%, var(--_glow), transparent 68%),
-      color-mix(in srgb, ${token('color.bg.layer')} 74%, transparent);
-    backdrop-filter: blur(24px) saturate(175%);
-    -webkit-backdrop-filter: blur(24px) saturate(175%);
+      color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
+    backdrop-filter: blur(${token('surface.acrylic.blur')})
+      saturate(${token('surface.acrylic.saturation')});
+    -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
+      saturate(${token('surface.acrylic.saturation')});
+    border-color: ${token('surface.acrylic.border')};
   }
 
   @media (prefers-reduced-transparency: reduce) {
     :host([acrylic]:not([bare])) .shell {
-      background: var(--k-color-picker-bg, ${token('color.bg.layer')});
+      background:
+        radial-gradient(120% 72% at 50% 0%, var(--_glow), transparent 68%),
+        var(--k-color-picker-bg, ${token('surface.acrylic.fallback')});
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+      border-color: var(--_border);
     }
   }
 
@@ -369,12 +375,19 @@ export const colorPickerStyles = css`
     box-sizing: border-box;
     transition:
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .readout-btn:hover {
     border-color: ${token('color.stroke.control')};
     background: ${token('color.subtle.hover')};
+  }
+
+  .readout-btn:active {
+    transform: scale(0.97);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   .readout-text {
@@ -455,12 +468,23 @@ export const colorPickerStyles = css`
     color: ${token('color.fg.secondary')};
     cursor: pointer;
     box-sizing: border-box;
+    transition:
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .eye-btn:hover {
     color: ${token('color.fg.default')};
     border-color: ${token('color.stroke.control')};
     background: ${token('color.subtle.hover')};
+  }
+
+  .eye-btn:active {
+    transform: scale(0.95);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   /* Precision Sliders */
@@ -560,7 +584,8 @@ export const colorPickerStyles = css`
     border-radius: ${token('shape.radius.control')};
     transition:
       color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .more-btn:hover {
@@ -570,6 +595,9 @@ export const colorPickerStyles = css`
 
   .more-btn:active {
     background: ${token('color.subtle.active')};
+    transform: scale(0.97);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   .more-chevron {
@@ -630,11 +658,18 @@ export const colorPickerStyles = css`
     cursor: pointer;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .seg-btn:hover:not([aria-checked='true']) {
     color: ${token('color.fg.default')};
+  }
+
+  .seg-btn:active {
+    transform: scale(0.96);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   .seg-btn[aria-checked='true'] {
@@ -728,12 +763,18 @@ export const colorPickerStyles = css`
     font-size: 9px;
     font-weight: ${token('font.weight.semibold')};
     box-sizing: border-box;
-    transition: transform ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .harmony-chip:hover {
     transform: translateY(-1px);
     z-index: 2;
+  }
+
+  .harmony-chip:active {
+    transform: scale(0.96);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   /* Swatches & Action Bar */
@@ -756,12 +797,18 @@ export const colorPickerStyles = css`
     border-radius: ${token('shape.radius.control')};
     cursor: pointer;
     overflow: hidden;
-    transition: transform ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .swatch:hover {
     transform: scale(1.1);
     z-index: 2;
+  }
+
+  .swatch:active {
+    transform: scale(0.92);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   .swatch[aria-pressed='true'] {

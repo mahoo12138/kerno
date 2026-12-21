@@ -6,6 +6,7 @@ import {
   prop,
   type PropertyValues,
 } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { copyButtonStyles } from './copy-button.styles.js';
 
@@ -49,6 +50,7 @@ export class KCopyButton extends KernoElement {
   #textEl!: HTMLSpanElement;
   #slot!: HTMLSlotElement;
   #timer: ReturnType<typeof setTimeout> | null = null;
+  #cleanupTactile: (() => void) | null = null;
 
   constructor() {
     super();
@@ -61,6 +63,8 @@ export class KCopyButton extends KernoElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
     if (this.#timer !== null) {
       clearTimeout(this.#timer);
       this.#timer = null;
@@ -113,6 +117,12 @@ export class KCopyButton extends KernoElement {
     this.#iconEl = this.renderRoot.querySelector('.icon') as HTMLSpanElement;
     this.#textEl = this.renderRoot.querySelector('.text') as HTMLSpanElement;
     this.#slot = this.renderRoot.querySelector('slot') as HTMLSlotElement;
+
+    this.#cleanupTactile = attachTactileFeedback(this.#btn, {
+      maxTilt: 3.5,
+      pressScale: 0.975,
+      isDisabled: () => this.disabled,
+    });
 
     this.#btn.addEventListener('click', () => {
       void this.copy();

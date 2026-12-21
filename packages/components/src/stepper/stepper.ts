@@ -1,4 +1,5 @@
 import { KernoElement, LocalizeController, emit, prop, type PropertyValues } from '@kerno/core';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { stepperStepStyles, stepperStyles } from './stepper.styles.js';
 
@@ -77,11 +78,24 @@ export class KStepper extends KernoElement {
   #stepsEl!: HTMLDivElement;
   #completedEl!: HTMLDivElement;
   #defaultSlot!: HTMLSlotElement;
+  #cleanupTactile: (() => void) | null = null;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
+  }
 
   protected override setup(): void {
     this.#stepsEl = this.renderRoot.querySelector('.steps') as HTMLDivElement;
     this.#completedEl = this.renderRoot.querySelector('.completed') as HTMLDivElement;
     this.#defaultSlot = this.renderRoot.querySelector('slot:not([name])') as HTMLSlotElement;
+
+    this.#cleanupTactile = attachDelegatedTactile(this.#stepsEl, '.step-btn', {
+      maxTilt: 2.5,
+      pressScale: 0.98,
+      isDisabled: (el) => el.classList.contains('locked') || (el as HTMLButtonElement).disabled,
+    });
 
     this.#defaultSlot.addEventListener('slotchange', () => this.#sync());
     this.addEventListener('k-stepper-step-connect', (e) => {

@@ -246,6 +246,7 @@ export const datePickerStyles = css`
   .nav-btn,
   .view-btn {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -253,14 +254,17 @@ export const datePickerStyles = css`
     height: 28px;
     border: 1px solid transparent;
     border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     color: ${token('color.fg.default')};
     font-family: ${token('font.family.sans')};
     font-size: ${token('font.size.sm')};
     cursor: pointer;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .nav-btn {
@@ -331,6 +335,7 @@ export const datePickerStyles = css`
 
   .cell {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -338,14 +343,17 @@ export const datePickerStyles = css`
     height: 34px;
     border: 1px solid transparent;
     border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     font-size: ${token('font.size.xs')};
     font-variant-numeric: tabular-nums;
     color: ${token('color.fg.default')};
     cursor: pointer;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .period-grid .cell {
@@ -407,14 +415,19 @@ export const datePickerStyles = css`
 
   .footer-btn {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     padding: 4px 10px;
     border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
     font-size: ${token('font.size.xs')};
     font-weight: ${token('font.weight.medium')};
     color: ${token('color.accent.text')};
     cursor: pointer;
-    transition: background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    will-change: transform;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .footer-btn:hover {
@@ -432,5 +445,46 @@ export const datePickerStyles = css`
 
   .footer-btn[hidden] {
     display: none;
+  }
+
+  .nav-btn[data-pressing]:not(:disabled),
+  .view-btn[data-pressing]:not(:disabled),
+  .cell[data-pressing]:not(:disabled),
+  .footer-btn[data-pressing]:not(:disabled) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .nav-btn::after,
+  .view-btn::after,
+  .cell::after,
+  .footer-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      56px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 16%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .cell[aria-selected='true']::after {
+    background: radial-gradient(
+      56px circle at var(--_kx, 50%) var(--_ky, 50%),
+      rgba(255, 255, 255, 0.22),
+      transparent 72%
+    );
+  }
+
+  .nav-btn[data-hovering]:not(:disabled)::after,
+  .view-btn[data-hovering]:not(:disabled)::after,
+  .cell[data-hovering]:not(:disabled)::after,
+  .footer-btn[data-hovering]:not(:disabled)::after {
+    opacity: 1;
   }
 `;

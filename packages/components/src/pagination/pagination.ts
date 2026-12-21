@@ -6,6 +6,7 @@ import {
   setLabels,
   type PropertyValues,
 } from '@kerno/core';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { paginationStyles } from './pagination.styles.js';
 
@@ -112,6 +113,7 @@ export class KPagination extends KernoElement {
 
   #list!: HTMLUListElement;
   #summary!: HTMLSpanElement;
+  #cleanupTactile: (() => void) | null = null;
 
   /** Effective number of pages derived from `total`/`pageSize` or `totalPages`. */
   get pageCount(): number {
@@ -122,9 +124,21 @@ export class KPagination extends KernoElement {
     return Math.max(1, Math.floor(this.totalPages) || 1);
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
+  }
+
   protected override setup(): void {
     this.#list = this.renderRoot.querySelector('.list') as HTMLUListElement;
     this.#summary = this.renderRoot.querySelector('.summary') as HTMLSpanElement;
+
+    this.#cleanupTactile = attachDelegatedTactile(this.#list, '.btn', {
+      maxTilt: 4,
+      pressScale: 0.96,
+      isDisabled: (el) => this.disabled || (el as HTMLButtonElement).disabled,
+    });
 
     this.#list.addEventListener('click', (event) => {
       if (this.disabled) return;

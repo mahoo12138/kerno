@@ -12,6 +12,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import { getIcon } from '@kerno/primitives/icon';
@@ -96,6 +97,7 @@ export class KDatePicker extends FormAssociatedElement {
   #wasOpen = false;
   #stopPosition: (() => void) | null = null;
   #exitAnim: MotionHandle | null = null;
+  #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultStart = '';
   #defaultEnd = '';
@@ -124,6 +126,8 @@ export class KDatePicker extends FormAssociatedElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
     this.#cleanupOverlay();
   }
 
@@ -153,6 +157,16 @@ export class KDatePicker extends FormAssociatedElement {
     this.#calIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('calendar') ?? ''}</svg>`;
     this.#prevBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-left') ?? ''}</svg>`;
     this.#nextBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-right') ?? ''}</svg>`;
+
+    this.#cleanupTactile = attachDelegatedTactile(
+      this.#panel,
+      '.cell, .nav-btn, .view-btn, .footer-btn',
+      {
+        maxTilt: 3.5,
+        pressScale: 0.95,
+        isDisabled: (el) => (el as HTMLButtonElement).disabled,
+      },
+    );
 
     this.#trigger.addEventListener('click', () => {
       if (this.isDisabled) return;

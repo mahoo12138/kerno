@@ -27,6 +27,7 @@ export const uploadStyles = css`
 
   .dropzone {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -38,14 +39,43 @@ export const uploadStyles = css`
     padding: var(--k-upload-padding, 20px 16px);
     border-radius: var(--k-upload-radius, ${token('shape.radius.control')});
     border: 2px dashed ${token('color.stroke.strong')};
+    overflow: hidden;
     background: var(--k-upload-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};
     text-align: center;
     cursor: pointer;
     user-select: none;
+    will-change: transform;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .dropzone[data-pressing]:not(:disabled) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .dropzone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      180px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 12%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .dropzone[data-hovering]:not(:disabled)::after {
+    opacity: 1;
   }
 
   .dropzone:hover:not(:disabled) {
@@ -61,6 +91,7 @@ export const uploadStyles = css`
       ${token('color.accent.default')} 14%,
       ${token('color.bg.layer')}
     );
+    box-shadow: ${token('elevation.1')};
   }
 
   .dropzone:focus-visible {
@@ -80,6 +111,8 @@ export const uploadStyles = css`
   }
 
   .drop-icon {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -99,11 +132,15 @@ export const uploadStyles = css`
   }
 
   .drop-label {
+    position: relative;
+    z-index: 1;
     font-size: ${token('font.size.sm')};
     font-weight: ${token('font.weight.medium')};
   }
 
   .drop-hint {
+    position: relative;
+    z-index: 1;
     font-size: ${token('font.size.xs')};
     color: ${token('color.fg.tertiary')};
   }

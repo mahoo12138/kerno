@@ -1,4 +1,5 @@
 import { KernoElement, emit, prop, uniqueId, type PropertyValues } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { tabPanelStyles, tabStyles, tabsStyles } from './tabs.styles.js';
 
 export type TabsOrientation = 'horizontal' | 'vertical';
@@ -29,6 +30,7 @@ export class KTab extends KernoElement {
 
   #base!: HTMLButtonElement;
   #rovingTabIndex: 0 | -1 = -1;
+  #cleanupTactile: (() => void) | null = null;
 
   override connectedCallback(): void {
     if (!this.hasAttribute('slot')) {
@@ -40,6 +42,12 @@ export class KTab extends KernoElement {
     super.connectedCallback();
     const tabs = this.closest('k-tabs');
     if (tabs instanceof KTabs) tabs.notifyTabsChanged();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
   }
 
   override click(): void {
@@ -60,6 +68,11 @@ export class KTab extends KernoElement {
 
   protected override setup(): void {
     this.#base = this.renderRoot.querySelector('.base') as HTMLButtonElement;
+    this.#cleanupTactile = attachTactileFeedback(this.#base, {
+      maxTilt: 2.5,
+      pressScale: 0.985,
+      isDisabled: () => this.disabled,
+    });
   }
 
   protected override update(_changed: PropertyValues): void {

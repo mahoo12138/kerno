@@ -1,4 +1,5 @@
 import { KernoElement, emit, prop, uniqueId, type PropertyValues } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { getIcon } from '@kerno/primitives/icon';
 import { accordionItemStyles, accordionStyles } from './accordion.styles.js';
 
@@ -45,6 +46,13 @@ export class KAccordionItem extends KernoElement {
   #headingFallback!: HTMLSpanElement;
   #chevron!: HTMLSpanElement;
   #panel!: HTMLDivElement;
+  #cleanupTactile: (() => void) | null = null;
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
+  }
 
   /** Focuses this item's header trigger button. */
   focusTrigger(): void {
@@ -53,6 +61,11 @@ export class KAccordionItem extends KernoElement {
 
   protected override setup(): void {
     this.#trigger = this.renderRoot.querySelector('.trigger') as HTMLButtonElement;
+    this.#cleanupTactile = attachTactileFeedback(this.#trigger, {
+      maxTilt: 2,
+      pressScale: 0.99,
+      isDisabled: () => this.disabled,
+    });
     this.#headerSlot = this.renderRoot.querySelector('slot[name="header"]') as HTMLSlotElement;
     this.#headingFallback = this.renderRoot.querySelector('.heading-fallback') as HTMLSpanElement;
     this.#chevron = this.renderRoot.querySelector('.chevron') as HTMLSpanElement;

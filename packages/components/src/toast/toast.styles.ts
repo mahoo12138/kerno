@@ -71,6 +71,14 @@ export const toastStyles = css`
     border-color: ${token('surface.acrylic.border')};
   }
 
+  @media (prefers-reduced-transparency: reduce) {
+    :host([acrylic]) .base {
+      background: var(--k-toast-bg, ${token('surface.acrylic.fallback')});
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   .base::before {
     content: '';
     position: absolute;

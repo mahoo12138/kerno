@@ -164,6 +164,14 @@ export const drawerStyles = css`
     border-color: ${token('surface.acrylic.border')};
   }
 
+  @media (prefers-reduced-transparency: reduce) {
+    :host([acrylic]) .panel {
+      background: var(--k-drawer-bg, ${token('surface.acrylic.fallback')});
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   .panel:focus {
     outline: none;
   }

@@ -67,15 +67,45 @@ export const stepperStyles = css`
 
   .step-btn {
     all: unset;
+    position: relative;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    padding: 4px 2px;
+    padding: 4px 6px;
     flex-shrink: 0;
     cursor: pointer;
-    border-radius: ${token('radius.sm')};
+    border-radius: ${token('shape.radius.control')};
+    overflow: hidden;
+    will-change: transform;
+    transition:
+      opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .step-btn[data-pressing]:not(:disabled):not(.locked) {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .step-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      100px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 12%, transparent),
+      transparent 72%
+    );
     transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  .step-btn[data-hovering]:not(:disabled):not(.locked)::after {
+    opacity: 1;
   }
 
   .step-btn:disabled {
@@ -96,6 +126,8 @@ export const stepperStyles = css`
   }
 
   .icon {
+    position: relative;
+    z-index: 1;
     box-sizing: border-box;
     display: inline-flex;
     align-items: center;
@@ -158,6 +190,8 @@ export const stepperStyles = css`
   }
 
   .meta {
+    position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 2px;

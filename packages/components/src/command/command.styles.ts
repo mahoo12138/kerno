@@ -127,6 +127,14 @@ export const commandStyles = css`
     border-color: ${token('surface.acrylic.border')};
   }
 
+  @media (prefers-reduced-transparency: reduce) {
+    :host([acrylic]) .panel {
+      background: var(--k-command-bg, ${token('surface.acrylic.fallback')});
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
   .panel:focus {
     outline: none;
   }
@@ -286,13 +294,41 @@ export const commandItemStyles = css`
     min-height: 36px;
     padding: 6px ${token('spacing.md')};
     padding-inline-start: 16px;
+    overflow: hidden;
     color: ${token('color.fg.default')};
     font-family: ${token('font.family.sans')};
     font-size: ${token('font.size.sm')};
     line-height: ${token('font.lineHeight.tight')};
     cursor: pointer;
     user-select: none;
-    transition: background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    will-change: transform;
+    transition:
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .base[data-pressing] {
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .base::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      140px circle at var(--_kx, 50%) var(--_ky, 50%),
+      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      transparent 72%
+    );
+    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+  }
+
+  :host(:not([disabled])) .base[data-hovering]::after {
+    opacity: 1;
   }
 
   .base::before {
@@ -301,6 +337,7 @@ export const commandItemStyles = css`
     left: 0;
     top: 4px;
     bottom: 4px;
+    z-index: 2;
     width: 3px;
     background: ${token('color.accent.default')};
     transform: scaleY(0);

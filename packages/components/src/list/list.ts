@@ -1,4 +1,5 @@
 import { KernoElement, LocalizeController, emit, prop, type PropertyValues } from '@kerno/core';
+import { attachTactileFeedback } from '@kerno/effects/pressure';
 import { listItemStyles, listStyles } from './list.styles.js';
 
 export type ListSelectionMode = 'none' | 'single' | 'multiple';
@@ -34,6 +35,7 @@ export class KListItem extends KernoElement {
   @prop({ type: Boolean, reflect: true }) accessor interactive = false;
 
   #base!: HTMLDivElement;
+  #cleanupTactile: (() => void) | null = null;
 
   setSelectable(selectable: boolean): void {
     this.toggleAttribute('data-selectable', selectable);
@@ -55,9 +57,21 @@ export class KListItem extends KernoElement {
     emit(this, 'k-list-item-connect', undefined, { bubbles: true, composed: true });
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.#cleanupTactile?.();
+    this.#cleanupTactile = null;
+  }
+
   protected override setup(): void {
     this.#base = this.renderRoot.querySelector('.base') as HTMLDivElement;
     this.#base.setAttribute('role', 'listitem');
+    this.#cleanupTactile = attachTactileFeedback(this.#base, {
+      maxTilt: 2,
+      pressScale: 0.99,
+      isDisabled: () =>
+        this.disabled || (!this.interactive && !this.hasAttribute('data-selectable')),
+    });
 
     for (const slot of this.renderRoot.querySelectorAll<HTMLSlotElement>('slot[name]')) {
       const sync = (): void => {

@@ -60,7 +60,7 @@ export const ratingStyles = css`
     width: var(--_size);
     height: var(--_size);
     cursor: pointer;
-    transition: transform ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   :host([readonly]) .star,
@@ -70,6 +70,12 @@ export const ratingStyles = css`
 
   :host(:not([readonly]):not([disabled])) .star:hover {
     transform: scale(1.12);
+  }
+
+  :host(:not([readonly]):not([disabled])) .star:active {
+    transform: scale(0.9);
+    transition-duration: 70ms;
+    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
   }
 
   :host([disabled]) .track {

@@ -50,14 +50,17 @@ export const hoverCardStyles = css`
   }
 
   :host([acrylic]) .card {
-    background: color-mix(in srgb, ${token('color.bg.layer')} 74%, transparent);
-    backdrop-filter: blur(24px) saturate(170%);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
+    backdrop-filter: blur(${token('surface.acrylic.blur')})
+      saturate(${token('surface.acrylic.saturation')});
+    -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
+      saturate(${token('surface.acrylic.saturation')});
+    border-color: ${token('surface.acrylic.border')};
   }
 
   @media (prefers-reduced-transparency: reduce) {
     :host([acrylic]) .card {
-      background: ${token('color.bg.layer')};
+      background: ${token('surface.acrylic.fallback')};
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }

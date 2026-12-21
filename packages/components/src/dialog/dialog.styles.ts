@@ -100,6 +100,15 @@ export const dialogStyles = css`
       saturate(${token('surface.acrylic.saturation')});
     -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
       saturate(${token('surface.acrylic.saturation')});
+    border-color: ${token('surface.acrylic.border')};
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    :host([acrylic]) .panel {
+      background: var(--k-dialog-bg, ${token('surface.acrylic.fallback')});
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
   }
 
   .panel:focus {
