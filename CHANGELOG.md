@@ -4,6 +4,16 @@ All notable changes to Kerno are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and all `@kerno/*` packages follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-21
+
+### Features
+
+- feat(primitives,website): add 67 Kerno chamfered SVG icons with lazy-loaded pack and gallery (`3871c28`)
+
+### Maintenance
+
+- Merge branch 'feat/kerno-icons' (`2e01907`)
+
 ## [0.5.1] - 2026-12-21
 
 ### Maintenance
