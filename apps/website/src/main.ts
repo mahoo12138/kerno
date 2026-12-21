@@ -1,17 +1,20 @@
 import '@kerno/tokens/tokens.css';
 import '@kerno/tokens/base.css';
-import './site.css';
 import '@kerno/effects/define';
 import '@kerno/primitives/define';
 import '@kerno/components/define';
+import '@kerno/business-marketing/define';
+import '@kerno/business-health/define';
 
 import {
   toast,
   type KCommand,
   type KDrawer,
   type KForm,
+  type KNav,
   type KSegmentedControl,
   type KTable,
+  type NavSelectDetail,
 } from '@kerno/components';
 import {
   fadeIn,
@@ -24,6 +27,11 @@ import {
 import type { KInput, KSelect, KSlider, KSwitch } from '@kerno/primitives';
 import { applyTheme, type BuiltInThemeName } from '@kerno/tokens';
 
+import {
+  BUSINESS_CATEGORIES,
+  BUSINESS_COMPONENT_DOCS,
+  FOUNDATION_CATEGORIES,
+} from './business-docs.ts';
 import {
   ALL_COMPONENT_DOCS,
   COMPONENT_DOC_MAP,
@@ -45,6 +53,11 @@ import {
   type TokenRow,
 } from './data.ts';
 
+const DOC_MAP = new Map<string, ComponentDoc>([
+  ...COMPONENT_DOC_MAP.entries(),
+  ...BUSINESS_COMPONENT_DOCS.map((d) => [d.slug, d] as const),
+]);
+
 /* ============================================================================
  * State
  * ============================================================================ */
@@ -52,6 +65,8 @@ const state = {
   page: 'design-principles' as PageId,
   componentSlug: null as string | null,
   componentsExpanded: true,
+  businessExpanded: true,
+  expandedSubcats: new Set<string>(['cat-layout', 'biz-marketing', 'biz-health']),
   previewTheme: 'dark' as 'light' | 'dark',
   showPreviewCode: false,
   theme: 'light' as BuiltInThemeName,
@@ -130,52 +145,55 @@ function copyText(value: string, label?: string): void {
 }
 
 /* ============================================================================
- * Sidebar Navigation Renderer (Shared by Desktop Sidebar & Mobile <k-drawer>)
+ * Sidebar Navigation Renderer (Powered by <k-sidebar-nav> + <k-nav-group> + <k-nav-item>)
  * ============================================================================ */
 function buildNavHtml(): string {
-  const link = (id: PageId, label: string, badge?: string): string => `
-    <button type="button" class="nav-link ${state.page === id ? 'active' : ''}" data-page="${id}">
-      <span>${label}</span>
-      ${badge ? `<k-badge variant="neutral">${badge}</k-badge>` : ''}
-    </button>
+  const item = (id: PageId, label: string, badge?: string): string => `
+    <k-nav-item value="page:${id}">
+      ${label}
+      ${badge ? `<k-badge slot="suffix" variant="neutral">${badge}</k-badge>` : ''}
+    </k-nav-item>
   `;
+
+  const renderCategoryGroups = (categories: typeof FOUNDATION_CATEGORIES): string =>
+    categories
+      .map((group) => {
+        const docs = group.slugs
+          .map((s) => DOC_MAP.get(s))
+          .filter((d): d is ComponentDoc => Boolean(d));
+        const open = state.expandedSubcats.has(group.id);
+        return `
+          <k-nav-group label="${group.label}" variant="subtle" ${open ? 'open' : ''}>
+            <span slot="suffix" class="sidebar-subcat-count">${docs.length}</span>
+            ${docs.map((doc) => `<k-nav-item value="comp:${doc.slug}">${doc.name}</k-nav-item>`).join('')}
+          </k-nav-group>`;
+      })
+      .join('');
 
   return `
     <div class="nav-section">
-      <button type="button" class="nav-group-btn" data-group="grp-start" aria-expanded="false">
-        <span class="nav-chevron">▶</span>
-        <span>Get started</span>
-      </button>
-      <div class="nav-items" data-group-body="grp-start" hidden>
-        ${link('get-started', 'Quickstart & Install')}
-      </div>
+      <k-nav-group label="Get started">
+        ${item('get-started', 'Quickstart & Install')}
+      </k-nav-group>
     </div>
 
     <div class="nav-section">
-      <button type="button" class="nav-group-btn" data-group="grp-lang" aria-expanded="true">
-        <span class="nav-chevron">▶</span>
-        <span>Design language</span>
-      </button>
-      <div class="nav-items" data-group-body="grp-lang">
-        ${link('design-principles', 'Design principles')}
-        ${link('color', 'Color')}
-        ${link('elevation', 'Elevation')}
-        ${link('shapes', 'Shapes')}
-        ${link('surface', 'Surface & Acrylic')}
-        ${link('reveal', 'Reveal & Pressure')}
-        ${link('motion', 'Motion')}
-        ${link('typography', 'Typography')}
-      </div>
+      <k-nav-group label="Design language" open>
+        ${item('design-principles', 'Design principles')}
+        ${item('color', 'Color')}
+        ${item('elevation', 'Elevation')}
+        ${item('shapes', 'Shapes')}
+        ${item('surface', 'Surface & Acrylic')}
+        ${item('reveal', 'Reveal & Pressure')}
+        ${item('motion', 'Motion')}
+        ${item('typography', 'Typography')}
+      </k-nav-group>
     </div>
 
     <div class="nav-section">
-      <button type="button" class="nav-group-btn" data-group="grp-tokens" aria-expanded="false">
-        <span class="nav-chevron">▶</span>
-        <span>Web tokens</span>
-      </button>
-      <div class="nav-items" data-group-body="grp-tokens" hidden>
-        ${link('web-tokens', 'Token Explorer')}
-      </div>
+      <k-nav-group label="Web tokens">
+        ${item('web-tokens', 'Token Explorer')}
+      </k-nav-group>
     </div>
 
     <div class="platform-block">
@@ -185,26 +203,26 @@ function buildNavHtml(): string {
         <k-option value="vue">Vue 3</k-option>
         <k-option value="svelte">Svelte</k-option>
       </k-select>
-      <div style="display:flex;flex-direction:column;gap:2px">
-        <button type="button" class="nav-link ${state.page === 'components' && !state.componentSlug ? 'active' : ''}" data-page="components">
-          <span>Overview</span>
-          <k-badge variant="neutral">${KERNO_COMPONENTS.length}</k-badge>
-        </button>
-        <button type="button" class="nav-group-btn" data-group="grp-components" aria-expanded="${state.componentsExpanded ? 'true' : 'false'}">
-          <span class="nav-chevron">▶</span>
-          <span>Components</span>
-        </button>
-        <div class="sidebar-comp-list" data-group-body="grp-components" ${state.componentsExpanded ? '' : 'hidden'}>
-          ${ALL_COMPONENT_DOCS.map(
-            (doc) => `
-            <button type="button" class="nav-link ${state.page === 'components' && state.componentSlug === doc.slug ? 'active' : ''}" data-component="${doc.slug}">
-              <span>${doc.name}</span>
-            </button>`,
-          ).join('')}
-        </div>
-      </div>
+      ${item('components', 'Overview', String(KERNO_COMPONENTS.length))}
+      <k-nav-group label="Foundation Components" ${state.componentsExpanded ? 'open' : ''}>
+        ${renderCategoryGroups(FOUNDATION_CATEGORIES)}
+      </k-nav-group>
+      <k-nav-group label="Business Components" ${state.businessExpanded ? 'open' : ''}>
+        ${renderCategoryGroups(BUSINESS_CATEGORIES)}
+      </k-nav-group>
     </div>
   `;
+}
+
+function syncSidebarActive(): void {
+  const navValue =
+    state.page === 'components' && state.componentSlug
+      ? `comp:${state.componentSlug}`
+      : `page:${state.page}`;
+  document.querySelectorAll<KNav>('#desktop-nav, #mobile-nav').forEach((nav) => {
+    nav.value = navValue;
+    nav.revealActive();
+  });
 }
 
 function renderSidebarNavs(): void {
@@ -217,7 +235,9 @@ function renderSidebarNavs(): void {
   document.querySelectorAll<KSelect>('.platform-select').forEach((sel) => {
     sel.addEventListener('change', () => {
       state.platform = (sel.value as PlatformId) || 'web';
-      renderSidebarNavs();
+      document.querySelectorAll<KSelect>('.platform-select').forEach((other) => {
+        if (other !== sel) other.value = state.platform;
+      });
       renderPage(false);
       toast.info(`已切换代码示例平台：${FRAMEWORK_SNIPPETS[state.platform].label}`, {
         placement: 'top-end',
@@ -226,6 +246,7 @@ function renderSidebarNavs(): void {
       });
     });
   });
+  syncSidebarActive();
 }
 
 /* ============================================================================
@@ -1351,6 +1372,8 @@ function renderComponentsPage(): PageOutput {
               <k-option value="Primitives">Primitives</k-option>
               <k-option value="Components">Components</k-option>
               <k-option value="Effects">Effects</k-option>
+              <k-option value="Marketing">Marketing</k-option>
+              <k-option value="Health">Health</k-option>
               <k-option value="Form">Form</k-option>
             </k-segmented-control>
             <k-input id="comp-search-input" value="${escapeHtml(state.compSearch)}" clearable placeholder="搜索组件标签名..." style="width:220px"></k-input>
@@ -1360,7 +1383,7 @@ function renderComponentsPage(): PageOutput {
             ${list
               .map((c) => {
                 const slug = c.tag.replace(/^<k-/, '').replace(/>$/, '');
-                const hasDoc = COMPONENT_DOC_MAP.has(slug);
+                const hasDoc = DOC_MAP.has(slug);
                 const attr = hasDoc
                   ? `data-component="${slug}"`
                   : `data-copy="${escapeHtml(c.tag)}" data-label="${escapeHtml(c.tag)}"`;
@@ -1672,7 +1695,7 @@ function renderPage(scrollTop = true): void {
   let fbPageVal: string = state.page;
 
   if (state.page === 'components' && state.componentSlug) {
-    const doc = COMPONENT_DOC_MAP.get(state.componentSlug);
+    const doc = DOC_MAP.get(state.componentSlug);
     if (doc) {
       out = renderComponentDetailPage(doc);
       pageTitle = `${doc.name} (${doc.tag})`;
@@ -1733,19 +1756,7 @@ function renderPage(scrollTop = true): void {
     )
     .join('');
 
-  document.querySelectorAll<HTMLElement>('.nav-link[data-page]').forEach((btn) => {
-    const isActive =
-      btn.dataset.page === state.page &&
-      !(btn.dataset.page === 'components' && state.componentSlug);
-    btn.classList.toggle('active', isActive);
-  });
-
-  document.querySelectorAll<HTMLElement>('.nav-link[data-component]').forEach((btn) => {
-    btn.classList.toggle(
-      'active',
-      state.page === 'components' && btn.dataset.component === state.componentSlug,
-    );
-  });
+  syncSidebarActive();
 
   out.mount?.(main);
   if (scrollTop) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1759,14 +1770,24 @@ function navigate(page: PageId): void {
 }
 
 function navigateToComponent(slug: string): void {
-  if (!COMPONENT_DOC_MAP.has(slug)) return;
+  if (!DOC_MAP.has(slug)) return;
   state.page = 'components';
   state.componentSlug = slug;
-  state.componentsExpanded = true;
   document.querySelector<KDrawer>('#mobile-drawer')?.close();
-  renderSidebarNavs();
   renderPage(true);
 }
+
+// Navigation Selection (Desktop <k-nav> inside <k-sidebar> & Mobile <k-nav> inside <k-drawer>)
+const handleNavSelect = (event: Event): void => {
+  const { value } = (event as CustomEvent<NavSelectDetail>).detail;
+  if (value.startsWith('comp:')) {
+    navigateToComponent(value.slice(5));
+  } else if (value.startsWith('page:')) {
+    navigate(value.slice(5) as PageId);
+  }
+};
+document.querySelector('#desktop-nav')?.addEventListener('k-nav-select', handleNavSelect);
+document.querySelector('#mobile-nav')?.addEventListener('k-nav-select', handleNavSelect);
 
 // Global Click Delegation
 document.addEventListener('click', (event) => {
@@ -1782,20 +1803,6 @@ document.addEventListener('click', (event) => {
   const pageEl = target.closest<HTMLElement>('[data-page]');
   if (pageEl?.dataset.page && pageEl.dataset.page in PAGE_TITLES) {
     navigate(pageEl.dataset.page as PageId);
-    return;
-  }
-
-  const groupBtn = target.closest<HTMLButtonElement>('[data-group]');
-  if (groupBtn?.dataset.group) {
-    const expanded = groupBtn.getAttribute('aria-expanded') === 'true';
-    groupBtn.setAttribute('aria-expanded', String(!expanded));
-    if (groupBtn.dataset.group === 'grp-components') {
-      state.componentsExpanded = !expanded;
-    }
-    const body = groupBtn.parentElement?.querySelector<HTMLElement>(
-      `[data-group-body="${groupBtn.dataset.group}"]`,
-    );
-    if (body) body.hidden = expanded;
     return;
   }
 
@@ -1823,8 +1830,16 @@ document.querySelector('#mobile-menu-btn')?.addEventListener('click', () => {
 // Global Command Palette (<k-command>)
 const siteCommand = document.querySelector<KCommand>('#site-command');
 if (siteCommand) {
+  const bizGroup = document.createElement('k-command-group');
+  bizGroup.setAttribute('heading', 'Business Components');
+  bizGroup.innerHTML = BUSINESS_COMPONENT_DOCS.map(
+    (doc) =>
+      `<k-command-item value="comp:${doc.slug}">${doc.name} (${escapeHtml(doc.tag)})</k-command-item>`,
+  ).join('');
+  siteCommand.appendChild(bizGroup);
+
   const compGroup = document.createElement('k-command-group');
-  compGroup.setAttribute('heading', 'Components');
+  compGroup.setAttribute('heading', 'Foundation Components');
   compGroup.innerHTML = ALL_COMPONENT_DOCS.map(
     (doc) =>
       `<k-command-item value="comp:${doc.slug}">${doc.name} (${escapeHtml(doc.tag)})</k-command-item>`,
@@ -1895,3 +1910,7 @@ window.addEventListener('scroll', () => {
 setTheme(state.theme);
 renderSidebarNavs();
 renderPage(false);
+
+requestAnimationFrame(() => {
+  document.documentElement.setAttribute('data-k-boot', 'ready');
+});

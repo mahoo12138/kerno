@@ -1,14 +1,16 @@
 import { define } from '@kerno/core';
-import { KNav, KNavItem } from './navigation.js';
+import { KNav, KNavGroup, KNavItem } from './navigation.js';
 
 define('k-nav', KNav);
+define('k-nav-group', KNavGroup);
 define('k-nav-item', KNavItem);
 
 declare global {
   interface HTMLElementTagNameMap {
-    'k-nav-item': KNavItem;
     'k-nav': KNav;
+    'k-nav-group': KNavGroup;
+    'k-nav-item': KNavItem;
   }
 }
 
-export { KNavItem, KNav };
+export { KNav, KNavGroup, KNavItem };

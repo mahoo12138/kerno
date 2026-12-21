@@ -1760,21 +1760,109 @@ const COMPACT_SPECS: CompactSpec[] = [
     ],
   },
   {
+    slug: 'sidebar',
+    name: 'Sidebar',
+    tag: '<k-sidebar>',
+    className: 'KSidebar',
+    pkg: '@kerno/components',
+    summary:
+      '可组合的侧栏布局容器（<aside>），内置固定 header/footer 插槽、独立滚动主体，以及 sticky、bordered、acrylic 与 collapsed 状态。',
+    guidance:
+      '遵循 Kerno 职责分离原则：<k-sidebar> 只负责侧栏容器与表面材质，不绑定任何特定内容。搭配 <k-nav> 即构成桌面端侧边导航（本官网左侧边栏即由此组合驱动），搭配 <k-tree> 可作文件树面板，设为 placement="end" 也可作右侧检查器。',
+    previewHtml: `
+      <div style="width:100%;max-width:300px;height:360px;border:1px solid var(--k-color-stroke-default);border-radius:10px;overflow:hidden;display:flex">
+        <k-sidebar label="示例侧栏" width="100%" style="height:100%">
+          <div slot="header" style="display:flex;align-items:center;justify-content:space-between">
+            <strong style="font-size:13.5px">Kerno Studio</strong>
+            <k-badge variant="accent">v0.5</k-badge>
+          </div>
+          <k-nav value="overview" orientation="vertical" label="示例导航">
+            <k-nav-group label="Workspace" open>
+              <k-nav-item value="overview">Overview</k-nav-item>
+              <k-nav-item value="tokens">Design Tokens</k-nav-item>
+            </k-nav-group>
+            <k-nav-group label="Components" open>
+              <k-nav-group label="Layout" variant="subtle" open>
+                <span slot="suffix" style="font-size:11px;color:var(--k-color-fg-tertiary)">2</span>
+                <k-nav-item value="sidebar">Sidebar</k-nav-item>
+                <k-nav-item value="surface">Surface</k-nav-item>
+              </k-nav-group>
+              <k-nav-group label="Navigation" variant="subtle">
+                <span slot="suffix" style="font-size:11px;color:var(--k-color-fg-tertiary)">2</span>
+                <k-nav-item value="nav">Nav</k-nav-item>
+                <k-nav-item value="tabs">Tabs</k-nav-item>
+              </k-nav-group>
+            </k-nav-group>
+          </k-nav>
+          <div slot="footer" style="font-size:12px;color:var(--k-color-fg-tertiary)">
+            Composable · @kerno/components
+          </div>
+        </k-sidebar>
+      </div>
+    `,
+    code: `<k-sidebar label="主导航" sticky bordered>
+  <div slot="header">Brand &amp; Search</div>
+
+  <k-nav value="overview" orientation="vertical">
+    <k-nav-group label="Components" open>
+      <k-nav-item value="sidebar">Sidebar</k-nav-item>
+      <k-nav-item value="nav">Nav</k-nav-item>
+    </k-nav-group>
+  </k-nav>
+
+  <div slot="footer">@kerno/system</div>
+</k-sidebar>`,
+    props: [
+      {
+        name: 'placement',
+        type: "'start' | 'end'",
+        defaultVal: "'start'",
+        desc: '侧栏方位（配合 bordered 自动决定右边框或左边框）',
+      },
+      {
+        name: 'sticky / bordered / acrylic',
+        type: 'boolean',
+        defaultVal: 'false / true / false',
+        desc: '吸顶 100vh、边线分隔与亚克力磨砂材质',
+      },
+      {
+        name: 'collapsed',
+        type: 'boolean',
+        defaultVal: 'false',
+        desc: '收起态（宽度平滑过渡至 --k-sidebar-collapsed-width 并自动 inert）',
+      },
+      {
+        name: 'width',
+        type: 'string',
+        defaultVal: "'268px'",
+        desc: '侧栏宽度（亦可用 --k-sidebar-width 控制）',
+      },
+    ],
+  },
+  {
     slug: 'nav',
     name: 'Nav',
     tag: '<k-nav>',
     className: 'KNav',
     pkg: '@kerno/components',
-    summary: '导航栏容器，自动维护激活项 aria-current="page" 与键盘导航。',
-    guidance: '适合侧边导航或顶部模块切换栏。',
-    previewHtml: `<k-nav value="principles" orientation="horizontal"><k-nav-item value="principles">Principles</k-nav-item><k-nav-item value="tokens">Tokens</k-nav-item><k-nav-item value="components">Components</k-nav-item></k-nav>`,
-    code: `<k-nav value="principles" orientation="horizontal">\n  <k-nav-item value="principles">Principles</k-nav-item>\n</k-nav>`,
+    summary:
+      '导航栏与嵌套导航树容器（配套 <k-nav-group> 与 <k-nav-item>），自动维护激活项 aria-current="page"、折叠分组与键盘漫游。',
+    guidance:
+      '横向摆放用于顶部导航条；设为 orientation="vertical" 并放入 <k-sidebar> 或 <k-drawer> 即构成桌面/移动端侧边导航，支持任意层级的 <k-nav-group> 折叠与 revealActive() 自动展开。',
+    previewHtml: `<div style="display:flex;flex-direction:column;gap:16px;width:100%;max-width:340px"><k-nav value="principles" orientation="horizontal"><k-nav-item value="principles">Principles</k-nav-item><k-nav-item value="tokens">Tokens</k-nav-item><k-nav-item value="components">Components</k-nav-item></k-nav><k-nav value="sidebar" orientation="vertical"><k-nav-group label="Foundation" open><k-nav-item value="sidebar">Sidebar</k-nav-item><k-nav-item value="nav">Nav</k-nav-item></k-nav-group></k-nav></div>`,
+    code: `<k-nav value="sidebar" orientation="vertical">\n  <k-nav-group label="Foundation" open>\n    <k-nav-item value="sidebar">Sidebar</k-nav-item>\n    <k-nav-item value="nav">Nav</k-nav-item>\n  </k-nav-group>\n</k-nav>`,
     props: [
       {
         name: 'value / orientation / label',
         type: 'string',
-        defaultVal: "'vertical'",
-        desc: '当前激活项与排列方向',
+        defaultVal: "'' / 'horizontal' / ''",
+        desc: '当前激活项、排列方向与无障碍标签',
+      },
+      {
+        name: 'label / open / collapsible / variant (<k-nav-group>)',
+        type: 'string / boolean',
+        defaultVal: "'' / false / true / 'default'",
+        desc: '折叠分组标题、展开态、是否可折叠与二级紧凑样式 variant="subtle"',
       },
     ],
   },

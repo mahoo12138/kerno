@@ -475,7 +475,7 @@ export const KERNO_PACKAGES = [
 
 export interface ComponentItem {
   tag: string;
-  pkg: 'Primitives' | 'Effects' | 'Components';
+  pkg: 'Primitives' | 'Effects' | 'Components' | 'Marketing' | 'Health';
   form: boolean;
   desc: string;
 }
@@ -788,7 +788,13 @@ export const KERNO_COMPONENTS: ComponentItem[] = [
     tag: '<k-nav>',
     pkg: 'Components',
     form: false,
-    desc: '导航栏容器，自动维护激活项 aria-current="page"',
+    desc: '导航栏容器，自动维护激活项 aria-current="page" 与嵌套 <k-nav-group> 折叠分组',
+  },
+  {
+    tag: '<k-sidebar>',
+    pkg: 'Components',
+    form: false,
+    desc: '可组合侧栏布局容器，内置固定 header/footer 插槽、独立滚动区、sticky、acrylic 与 collapsed 收起态',
   },
   {
     tag: '<k-card>',
@@ -855,6 +861,66 @@ export const KERNO_COMPONENTS: ComponentItem[] = [
     pkg: 'Components',
     form: false,
     desc: '迷你趋势图，支持 line/area/bars 三种变体',
+  },
+  {
+    tag: '<k-pricing-card>',
+    pkg: 'Marketing',
+    form: false,
+    desc: '产品定价方案卡，支持月付/年付切换、等宽金额与推荐档位高亮',
+  },
+  {
+    tag: '<k-bento-grid>',
+    pkg: 'Marketing',
+    form: false,
+    desc: '非对称 Bento 特性矩阵（配套 <k-bento-item>），内置 Reveal 光照触感',
+  },
+  {
+    tag: '<k-hero-banner>',
+    pkg: 'Marketing',
+    form: false,
+    desc: 'Expressive 流体大字轨产品首屏横幅，支持居中与左右分栏版式',
+  },
+  {
+    tag: '<k-changelog-item>',
+    pkg: 'Marketing',
+    form: false,
+    desc: '结构化版本更新日志条目，内置语义变更徽章与可折叠详情',
+  },
+  {
+    tag: '<k-announcement-bar>',
+    pkg: 'Marketing',
+    form: false,
+    desc: '顶部亚克力通栏公告条，支持行动链接与可关闭事件',
+  },
+  {
+    tag: '<k-vital-card>',
+    pkg: 'Health',
+    form: false,
+    desc: '生命体征指标卡，融合等宽主读数、语义状态徽章与趋势微图',
+  },
+  {
+    tag: '<k-activity-rings>',
+    pkg: 'Health',
+    form: false,
+    desc: '多目标同心圆活动进度环，支持悬停聚焦单个运动维度与图例联动',
+  },
+  {
+    tag: '<k-sleep-stage-bar>',
+    pkg: 'Health',
+    form: false,
+    desc: '睡眠四阶段比例结构条（Awake/REM/Light/Deep），自动汇总时长与占比',
+  },
+  {
+    tag: '<k-habit-tracker>',
+    pkg: 'Health',
+    form: false,
+    desc: '一周 7 天习惯与服药打卡条，支持单击切换、连续天数与完成度进度条',
+  },
+  {
+    tag: '<k-health-gauge>',
+    pkg: 'Health',
+    form: false,
+    desc: '健康指标三段区间标尺（偏低/理想区间/偏高），游标精确定位体征读数',
   },
 ];
 

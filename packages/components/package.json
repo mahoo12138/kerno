@@ -492,6 +492,16 @@
       "source": "./src/sparkline/define.ts",
       "default": "./dist/sparkline/define.js"
     },
+    "./sidebar": {
+      "types": "./dist/sidebar/index.d.ts",
+      "source": "./src/sidebar/index.ts",
+      "default": "./dist/sidebar/index.js"
+    },
+    "./sidebar/define": {
+      "types": "./dist/sidebar/define.d.ts",
+      "source": "./src/sidebar/define.ts",
+      "default": "./dist/sidebar/define.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

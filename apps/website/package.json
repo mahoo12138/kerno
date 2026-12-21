@@ -8,6 +8,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@kerno/business-health": "workspace:^",
+    "@kerno/business-marketing": "workspace:^",
     "@kerno/components": "workspace:^",
     "@kerno/core": "workspace:^",
     "@kerno/effects": "workspace:^",

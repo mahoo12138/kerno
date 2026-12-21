@@ -1,0 +1,107 @@
+{
+  "name": "@kerno/business-marketing",
+  "version": "0.1.0",
+  "description": "Kerno business Web Components for marketing, landing pages, pricing, and changelogs.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahoo12138/kerno.git",
+    "directory": "packages/business-marketing"
+  },
+  "keywords": [
+    "kerno",
+    "web-components",
+    "marketing",
+    "business-components",
+    "design-system"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/define.js",
+    "./dist/**/define.js",
+    "./src/define.ts",
+    "./src/**/define.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "source": "./src/define.ts",
+      "default": "./dist/define.js"
+    },
+    "./pricing-card": {
+      "types": "./dist/pricing-card/index.d.ts",
+      "source": "./src/pricing-card/index.ts",
+      "default": "./dist/pricing-card/index.js"
+    },
+    "./pricing-card/define": {
+      "types": "./dist/pricing-card/define.d.ts",
+      "source": "./src/pricing-card/define.ts",
+      "default": "./dist/pricing-card/define.js"
+    },
+    "./bento-grid": {
+      "types": "./dist/bento-grid/index.d.ts",
+      "source": "./src/bento-grid/index.ts",
+      "default": "./dist/bento-grid/index.js"
+    },
+    "./bento-grid/define": {
+      "types": "./dist/bento-grid/define.d.ts",
+      "source": "./src/bento-grid/define.ts",
+      "default": "./dist/bento-grid/define.js"
+    },
+    "./hero-banner": {
+      "types": "./dist/hero-banner/index.d.ts",
+      "source": "./src/hero-banner/index.ts",
+      "default": "./dist/hero-banner/index.js"
+    },
+    "./hero-banner/define": {
+      "types": "./dist/hero-banner/define.d.ts",
+      "source": "./src/hero-banner/define.ts",
+      "default": "./dist/hero-banner/define.js"
+    },
+    "./changelog-item": {
+      "types": "./dist/changelog-item/index.d.ts",
+      "source": "./src/changelog-item/index.ts",
+      "default": "./dist/changelog-item/index.js"
+    },
+    "./changelog-item/define": {
+      "types": "./dist/changelog-item/define.d.ts",
+      "source": "./src/changelog-item/define.ts",
+      "default": "./dist/changelog-item/define.js"
+    },
+    "./announcement-bar": {
+      "types": "./dist/announcement-bar/index.d.ts",
+      "source": "./src/announcement-bar/index.ts",
+      "default": "./dist/announcement-bar/index.js"
+    },
+    "./announcement-bar/define": {
+      "types": "./dist/announcement-bar/define.d.ts",
+      "source": "./src/announcement-bar/define.ts",
+      "default": "./dist/announcement-bar/define.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@kerno/components": "workspace:^",
+    "@kerno/core": "workspace:^",
+    "@kerno/effects": "workspace:^",
+    "@kerno/primitives": "workspace:^",
+    "@kerno/tokens": "workspace:^",
+    "tslib": "^2.9.1"
+  }
+}

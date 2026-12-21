@@ -1,0 +1,108 @@
+{
+  "name": "@kerno/business-health",
+  "version": "0.1.0",
+  "description": "Kerno business Web Components for personal health, vitals, activity rings, sleep stages, and habit tracking.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahoo12138/kerno.git",
+    "directory": "packages/business-health"
+  },
+  "keywords": [
+    "kerno",
+    "web-components",
+    "health",
+    "vitals",
+    "business-components",
+    "design-system"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/define.js",
+    "./dist/**/define.js",
+    "./src/define.ts",
+    "./src/**/define.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "source": "./src/define.ts",
+      "default": "./dist/define.js"
+    },
+    "./vital-card": {
+      "types": "./dist/vital-card/index.d.ts",
+      "source": "./src/vital-card/index.ts",
+      "default": "./dist/vital-card/index.js"
+    },
+    "./vital-card/define": {
+      "types": "./dist/vital-card/define.d.ts",
+      "source": "./src/vital-card/define.ts",
+      "default": "./dist/vital-card/define.js"
+    },
+    "./activity-rings": {
+      "types": "./dist/activity-rings/index.d.ts",
+      "source": "./src/activity-rings/index.ts",
+      "default": "./dist/activity-rings/index.js"
+    },
+    "./activity-rings/define": {
+      "types": "./dist/activity-rings/define.d.ts",
+      "source": "./src/activity-rings/define.ts",
+      "default": "./dist/activity-rings/define.js"
+    },
+    "./sleep-stage-bar": {
+      "types": "./dist/sleep-stage-bar/index.d.ts",
+      "source": "./src/sleep-stage-bar/index.ts",
+      "default": "./dist/sleep-stage-bar/index.js"
+    },
+    "./sleep-stage-bar/define": {
+      "types": "./dist/sleep-stage-bar/define.d.ts",
+      "source": "./src/sleep-stage-bar/define.ts",
+      "default": "./dist/sleep-stage-bar/define.js"
+    },
+    "./habit-tracker": {
+      "types": "./dist/habit-tracker/index.d.ts",
+      "source": "./src/habit-tracker/index.ts",
+      "default": "./dist/habit-tracker/index.js"
+    },
+    "./habit-tracker/define": {
+      "types": "./dist/habit-tracker/define.d.ts",
+      "source": "./src/habit-tracker/define.ts",
+      "default": "./dist/habit-tracker/define.js"
+    },
+    "./health-gauge": {
+      "types": "./dist/health-gauge/index.d.ts",
+      "source": "./src/health-gauge/index.ts",
+      "default": "./dist/health-gauge/index.js"
+    },
+    "./health-gauge/define": {
+      "types": "./dist/health-gauge/define.d.ts",
+      "source": "./src/health-gauge/define.ts",
+      "default": "./dist/health-gauge/define.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@kerno/components": "workspace:^",
+    "@kerno/core": "workspace:^",
+    "@kerno/effects": "workspace:^",
+    "@kerno/primitives": "workspace:^",
+    "@kerno/tokens": "workspace:^",
+    "tslib": "^2.9.1"
+  }
+}

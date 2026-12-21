@@ -4,6 +4,60 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Design principles — Kerno Design System</title>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        root.setAttribute('data-k-boot', 'pending');
+        try {
+          var saved = localStorage.getItem('kerno-website-theme') || 'light';
+          var resolved =
+            saved === 'auto'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : saved === 'dark'
+                ? 'dark'
+                : 'light';
+          root.setAttribute('data-k-theme', resolved);
+        } catch (e) {
+          root.setAttribute('data-k-theme', 'light');
+        }
+        window.setTimeout(function () {
+          if (root.getAttribute('data-k-boot') === 'pending') {
+            root.setAttribute('data-k-boot', 'ready');
+          }
+        }, 2000);
+      })();
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #ffffff;
+        color: #1c1c1f;
+      }
+      html[data-k-theme='dark'],
+      html[data-k-theme='dark'] body {
+        background: #232327;
+        color: #f4f4f5;
+      }
+      html[data-k-boot='pending'] body {
+        opacity: 0;
+        pointer-events: none;
+      }
+      html[data-k-boot='ready'] body {
+        opacity: 1;
+        transition: opacity 120ms ease-out;
+      }
+      k-command:not(:defined),
+      k-drawer:not(:defined),
+      k-dialog:not(:defined),
+      k-popover:not(:defined),
+      k-tooltip:not(:defined) {
+        display: none !important;
+      }
+    </style>
+    <link rel="stylesheet" href="/src/site.css" />
   </head>
   <body>
     <!-- Mobile Top Bar (using real <k-surface acrylic>) -->
@@ -33,15 +87,17 @@
       </k-surface>
     </header>
 
-    <!-- Mobile Navigation Drawer (real <k-drawer>) -->
+    <!-- Mobile Navigation Drawer (real <k-drawer> + <k-nav>) -->
     <k-drawer id="mobile-drawer" placement="left" size="sm" label="Kerno Design System" acrylic>
-      <div id="mobile-nav-mount"></div>
+      <k-nav id="mobile-nav" orientation="vertical" label="主导航">
+        <div id="mobile-nav-mount" class="sidebar-nav-mount"></div>
+      </k-nav>
     </k-drawer>
 
     <div class="site-shell">
-      <!-- Left Fixed Sidebar (Fluent 2 Reference Architecture) -->
-      <aside class="site-sidebar" aria-label="主导航">
-        <div class="sidebar-top">
+      <!-- Left Fixed Sidebar (<k-sidebar> layout pane + <k-nav> navigation tree) -->
+      <k-sidebar id="desktop-sidebar" class="site-sidebar" label="主导航" sticky bordered>
+        <div slot="header" class="sidebar-top">
           <button type="button" class="brand-btn" data-page="design-principles">
             <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
               <path d="M5 2H21L26 7V23L21 26H7L2 21V5L5 2Z" fill="var(--k-color-accent-default)" />
@@ -59,13 +115,15 @@
           </button>
         </div>
 
-        <nav id="desktop-nav-mount" class="sidebar-nav"></nav>
+        <k-nav id="desktop-nav" orientation="vertical" label="主导航">
+          <div id="desktop-nav-mount" class="sidebar-nav-mount"></div>
+        </k-nav>
 
-        <div class="sidebar-footer">
+        <div slot="footer" class="sidebar-footer">
           <span class="mono-muted">@kerno/system</span>
           <k-badge variant="accent">Web Standards</k-badge>
         </div>
-      </aside>
+      </k-sidebar>
 
       <!-- Main Workspace -->
       <div class="site-main-wrap">

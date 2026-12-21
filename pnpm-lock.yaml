@@ -62,6 +62,12 @@ importers:
 
   apps/website:
     dependencies:
+      '@kerno/business-health':
+        specifier: workspace:^
+        version: link:../../packages/business-health
+      '@kerno/business-marketing':
+        specifier: workspace:^
+        version: link:../../packages/business-marketing
       '@kerno/components':
         specifier: workspace:^
         version: link:../../packages/components
@@ -77,6 +83,48 @@ importers:
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../../packages/tokens
+
+  packages/business-health:
+    dependencies:
+      '@kerno/components':
+        specifier: workspace:^
+        version: link:../components
+      '@kerno/core':
+        specifier: workspace:^
+        version: link:../core
+      '@kerno/effects':
+        specifier: workspace:^
+        version: link:../effects
+      '@kerno/primitives':
+        specifier: workspace:^
+        version: link:../primitives
+      '@kerno/tokens':
+        specifier: workspace:^
+        version: link:../tokens
+      tslib:
+        specifier: ^2.9.1
+        version: 2.9.1
+
+  packages/business-marketing:
+    dependencies:
+      '@kerno/components':
+        specifier: workspace:^
+        version: link:../components
+      '@kerno/core':
+        specifier: workspace:^
+        version: link:../core
+      '@kerno/effects':
+        specifier: workspace:^
+        version: link:../effects
+      '@kerno/primitives':
+        specifier: workspace:^
+        version: link:../primitives
+      '@kerno/tokens':
+        specifier: workspace:^
+        version: link:../tokens
+      tslib:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   packages/components:
     dependencies:

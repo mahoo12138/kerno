@@ -5,6 +5,8 @@
     { "path": "./packages/core" },
     { "path": "./packages/effects" },
     { "path": "./packages/primitives" },
-    { "path": "./packages/components" }
+    { "path": "./packages/components" },
+    { "path": "./packages/business-marketing" },
+    { "path": "./packages/business-health" }
   ]
 }

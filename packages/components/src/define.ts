@@ -43,3 +43,4 @@ import './copy-button/define.js';
 import './bar-chart/define.js';
 import './distribution-bar/define.js';
 import './sparkline/define.js';
+import './sidebar/define.js';
