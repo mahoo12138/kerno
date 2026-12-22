@@ -68,18 +68,22 @@ describe('<k-checkbox>', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('keeps checked hover fill and border inside the accent chromatic ramp', async () => {
+  it('keeps checked hover fill smooth with 1px Kerno border and honors override', async () => {
     document.head.insertAdjacentHTML(
       'beforeend',
-      '<style id="cb-accent">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); --k-color-accent-border-hover: rgb(94, 234, 212); }</style>',
+      '<style id="cb-accent">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); }</style>',
     );
     const el = await mount('<k-checkbox checked>Checked</k-checkbox>');
     const control = el.shadowRoot!.querySelector<HTMLElement>('.control')!;
+    expect(getComputedStyle(control).borderTopWidth).toBe('1px');
     expect(getComputedStyle(control).backgroundColor).toBe('rgb(13, 148, 136)');
     expect(getComputedStyle(control).borderTopColor).toBe('rgba(0, 0, 0, 0)');
 
     await userEvent.hover(control);
     expect(getComputedStyle(control).backgroundColor).toBe('rgb(20, 184, 166)');
+    expect(getComputedStyle(control).borderTopColor).toBe('rgba(0, 0, 0, 0)');
+
+    el.style.setProperty('--k-checkbox-checked-border-hover', 'rgb(94, 234, 212)');
     expect(getComputedStyle(control).borderTopColor).toBe('rgb(94, 234, 212)');
 
     await userEvent.unhover(control);

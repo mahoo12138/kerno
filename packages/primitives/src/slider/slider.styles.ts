@@ -14,7 +14,7 @@ import { token } from '@kerno/tokens';
  * --k-slider-thumb-active-bg
  * --k-slider-thumb-border-hover
  *
- * Styled after authentic Windows 10 (MDL2 / Fluent 1) Slider:
+ * Kerno architectural slider (`<k-slider>`):
  * - Crisp 2px horizontal track with chromatic Accent fill
  * - Vertical capsule thumb (8px × 24px pill) staying within the Accent hue ramp
  */
@@ -96,15 +96,15 @@ export const sliderStyles = css`
       to right,
       var(--_fill) 0%,
       var(--_fill) var(--_percent),
-      var(--k-slider-track-bg, ${token('color.stroke.strong')}) var(--_percent),
-      var(--k-slider-track-bg, ${token('color.stroke.strong')}) 100%
+      var(--k-slider-track-bg, ${token('color.stroke.control')}) var(--_percent),
+      var(--k-slider-track-bg, ${token('color.stroke.control')}) 100%
     );
   }
 
   .range::-moz-range-track {
     height: var(--_track-h);
     border-radius: 0px;
-    background: var(--k-slider-track-bg, ${token('color.stroke.strong')});
+    background: var(--k-slider-track-bg, ${token('color.stroke.control')});
   }
 
   .range::-moz-range-progress {
@@ -133,7 +133,7 @@ export const sliderStyles = css`
 
   .range:hover:not(:disabled)::-webkit-slider-thumb {
     background: var(--k-slider-thumb-hover-bg, ${token('color.accent.hover')});
-    border-color: var(--k-slider-thumb-border-hover, ${token('color.accent.borderHover')});
+    border-color: var(--k-slider-thumb-border-hover, transparent);
     box-shadow: ${token('elevation.2')};
   }
 
@@ -165,7 +165,7 @@ export const sliderStyles = css`
 
   .range:hover:not(:disabled)::-moz-range-thumb {
     background: var(--k-slider-thumb-hover-bg, ${token('color.accent.hover')});
-    border-color: var(--k-slider-thumb-border-hover, ${token('color.accent.borderHover')});
+    border-color: var(--k-slider-thumb-border-hover, transparent);
     box-shadow: ${token('elevation.2')};
   }
 

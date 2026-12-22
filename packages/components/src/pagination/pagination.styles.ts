@@ -8,9 +8,9 @@ import { token } from '@kerno/tokens';
  * --k-pagination-gap
  * --k-pagination-radius
  *
- * Styled after Windows 10 Fluent 1 controls:
- * - Sharp `0px` square cells with crisp `2px` hover border framing
- * - Active page follows the full chromatic Accent ramp (`default` -> `hover` + `borderHover` -> `active`)
+ * Kerno architectural pagination controls (`<k-pagination>`):
+ * - Crisp `1px` border framing on hover without heavy frame jumps
+ * - Active page follows the chromatic Accent ramp with smooth hover elevation
  */
 export const paginationStyles = css`
   :host {
@@ -64,7 +64,7 @@ export const paginationStyles = css`
     height: var(--k-pagination-size, var(--_item-size));
     padding-inline: 6px;
     border-radius: var(--k-pagination-radius, ${token('shape.radius.control')});
-    border: 2px solid transparent;
+    border: 1px solid transparent;
     overflow: hidden;
     background: transparent;
     color: ${token('color.fg.default')};
@@ -97,7 +97,7 @@ export const paginationStyles = css`
     opacity: 0;
     background: radial-gradient(
       64px circle at var(--_kx, 50%) var(--_ky, 50%),
-      color-mix(in srgb, ${token('color.accent.default')} 16%, transparent),
+      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
       transparent 72%
     );
     transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
@@ -109,12 +109,12 @@ export const paginationStyles = css`
 
   .btn:hover:not(:disabled) {
     background: ${token('color.subtle.hover')};
-    border-color: ${token('color.stroke.strong')};
+    border-color: ${token('color.stroke.control')};
   }
 
   .btn:active:not(:disabled) {
-    background: ${token('color.control.active')};
-    border-color: transparent;
+    background: color-mix(in srgb, ${token('color.fg.default')} 8%, transparent);
+    border-color: ${token('color.stroke.control')};
   }
 
   .btn[aria-current='page'] {
@@ -126,7 +126,7 @@ export const paginationStyles = css`
 
   .btn[aria-current='page']:hover:not(:disabled) {
     background: ${token('color.accent.hover')};
-    border-color: ${token('color.accent.borderHover')};
+    border-color: transparent;
   }
 
   .btn[aria-current='page']:active:not(:disabled) {

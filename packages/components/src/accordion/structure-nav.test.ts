@@ -107,10 +107,10 @@ describe('<k-pagination>', () => {
     expect(computePaginationRange(10, 10)).toEqual([1, 'ellipsis-start', 6, 7, 8, 9, 10]);
   });
 
-  it('emits k-page-change, updates summary, and uses chromatic accent hover border on active page', async () => {
+  it('emits k-page-change, updates summary, and uses 1px Kerno accent hover on active page', async () => {
     document.head.insertAdjacentHTML(
       'beforeend',
-      '<style id="pg-accent">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); --k-color-accent-border-hover: rgb(94, 234, 212); }</style>',
+      '<style id="pg-accent">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); }</style>',
     );
     document.body.innerHTML =
       '<k-pagination total="95" page-size="10" page="1" show-edges show-total></k-pagination>';
@@ -122,10 +122,12 @@ describe('<k-pagination>', () => {
 
     const activeBtn = pg.shadowRoot!.querySelector<HTMLButtonElement>('[aria-current="page"]')!;
     expect(activeBtn.textContent).toBe('1');
+    expect(getComputedStyle(activeBtn).borderTopWidth).toBe('1px');
     expect(getComputedStyle(activeBtn).backgroundColor).toBe('rgb(13, 148, 136)');
 
     await userEvent.hover(activeBtn);
-    expect(getComputedStyle(activeBtn).borderTopColor).toBe('rgb(94, 234, 212)');
+    expect(getComputedStyle(activeBtn).backgroundColor).toBe('rgb(20, 184, 166)');
+    expect(getComputedStyle(activeBtn).borderTopColor).toBe('rgba(0, 0, 0, 0)');
     await userEvent.unhover(activeBtn);
 
     const onChange = vi.fn();

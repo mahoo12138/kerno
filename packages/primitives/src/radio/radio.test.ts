@@ -75,7 +75,7 @@ describe('<k-radio-group> & <k-radio>', () => {
   it('keeps checked ring and dot inside the accent chromatic ramp on rest and hover', async () => {
     document.head.insertAdjacentHTML(
       'beforeend',
-      '<style id="radio-accent">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); --k-color-accent-border-hover: rgb(94, 234, 212); }</style>',
+      '<style id="radio-accent">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); }</style>',
     );
     const el = await mount<KRadio>('<k-radio checked>Pro</k-radio>');
     const control = el.shadowRoot!.querySelector<HTMLElement>('.control')!;
@@ -84,7 +84,7 @@ describe('<k-radio-group> & <k-radio>', () => {
     expect(getComputedStyle(dot).backgroundColor).toBe('rgb(13, 148, 136)');
 
     await userEvent.hover(control);
-    expect(getComputedStyle(control).borderTopColor).toBe('rgb(94, 234, 212)');
+    expect(getComputedStyle(control).borderTopColor).toBe('rgb(20, 184, 166)');
     expect(getComputedStyle(dot).backgroundColor).toBe('rgb(20, 184, 166)');
 
     await userEvent.unhover(control);

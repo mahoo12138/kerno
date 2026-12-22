@@ -14,15 +14,15 @@ import { token } from '@kerno/tokens';
  * --k-switch-checked-border-hover
  * --k-switch-thumb-bg
  *
- * Styled after authentic Windows 10 (MDL2 / Fluent 1) ToggleSwitch:
- * - Unchecked: transparent track, crisp 2px high-contrast border, matching solid thumb
- * - Checked: solid Accent track, chromatic 2px Accent hover border frame, crisp white thumb
+ * Kerno architectural toggle switch (`<k-switch>`):
+ * - Unchecked: crisp `1px` architectural border with elevated layer track
+ * - Checked: solid Accent track with smooth hover ramp (no 2px frame jump) and crisp thumb
  */
 export const switchStyles = css`
   :host {
     --_width: 44px;
     --_height: 20px;
-    --_thumb: 10px;
+    --_thumb: 12px;
     --_radius: ${token('radius.full')};
     --_font-size: ${token('font.size.sm')};
 
@@ -51,7 +51,7 @@ export const switchStyles = css`
   :host([size='lg']) {
     --_width: 52px;
     --_height: 24px;
-    --_thumb: 14px;
+    --_thumb: 16px;
     --_font-size: ${token('font.size.md')};
   }
 
@@ -74,7 +74,7 @@ export const switchStyles = css`
 
   .track {
     all: unset;
-    --_border: ${token('color.fg.secondary')};
+    --_border: color-mix(in srgb, ${token('color.fg.default')} 32%, transparent);
     position: relative;
     box-sizing: border-box;
     display: inline-flex;
@@ -83,39 +83,42 @@ export const switchStyles = css`
     height: var(--k-switch-height, var(--_height));
     padding: 3px;
     border-radius: var(--_radius);
-    border: 2px solid var(--_border);
-    background: var(--k-switch-track-bg, transparent);
+    border: 1px solid var(--_border);
+    background: var(--k-switch-track-bg, ${token('color.bg.layer')});
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     flex-shrink: 0;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .shape-stroke {
     position: absolute;
-    inset: -2px;
-    width: calc(100% + 4px);
-    height: calc(100% + 4px);
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     pointer-events: none;
     overflow: visible;
     fill: none;
     stroke: var(--_border);
-    stroke-width: 2px;
+    stroke-width: 1.5px;
     transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .base:hover:not(.disabled) .track {
-    --_border: ${token('color.fg.default')};
+    --_border: color-mix(in srgb, ${token('color.fg.default')} 48%, transparent);
   }
 
   .base:active:not(.disabled) .track {
-    background: ${token('color.control.active')};
-    --_border: transparent;
+    background: color-mix(in srgb, ${token('color.fg.default')} 8%, ${token('color.bg.layer')});
+    box-shadow: none;
   }
 
   :host([checked]) .track {
     background: var(--k-switch-track-checked-bg, ${token('color.accent.default')});
     --_border: transparent;
+    box-shadow: none;
   }
 
   :host([checked]) .base:hover:not(.disabled) .track {
@@ -123,7 +126,7 @@ export const switchStyles = css`
       --k-switch-track-checked-bg-hover,
       var(--k-switch-track-checked-bg, ${token('color.accent.hover')})
     );
-    --_border: var(--k-switch-checked-border-hover, ${token('color.accent.borderHover')});
+    --_border: var(--k-switch-checked-border-hover, transparent);
   }
 
   :host([checked]) .base:active:not(.disabled) .track {
@@ -142,8 +145,9 @@ export const switchStyles = css`
   }
 
   .track:disabled {
-    background: transparent;
-    --_border: ${token('color.fg.disabled')};
+    background: ${token('color.control.disabled')};
+    --_border: ${token('color.stroke.default')};
+    box-shadow: none;
   }
 
   :host([checked]) .track:disabled {
@@ -155,6 +159,7 @@ export const switchStyles = css`
   :host([shape='scallop']) .track,
   :host([shape='notch']) .track {
     border-color: transparent;
+    box-shadow: none;
   }
 
   .thumb {
@@ -178,7 +183,7 @@ export const switchStyles = css`
   :host([checked]) .base:hover:not(.disabled) .thumb {
     background: var(--k-switch-thumb-bg, ${token('color.accent.fg')});
     transform: translateX(
-      calc(var(--k-switch-width, var(--_width)) - var(--k-switch-thumb-size, var(--_thumb)) - 10px)
+      calc(var(--k-switch-width, var(--_width)) - var(--k-switch-thumb-size, var(--_thumb)) - 8px)
     );
   }
 

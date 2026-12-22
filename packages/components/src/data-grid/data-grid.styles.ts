@@ -187,9 +187,11 @@ export const dataGridStyles = css`
     justify-content: center;
     width: 16px;
     height: 16px;
-    border: 2px solid ${token('color.fg.secondary')};
-    background: transparent;
+    border-radius: ${token('shape.radius.control')};
+    border: 1px solid color-mix(in srgb, ${token('color.fg.default')} 32%, transparent);
+    background: ${token('color.bg.layer')};
     color: ${token('color.accent.fg')};
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     cursor: pointer;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
@@ -197,19 +199,20 @@ export const dataGridStyles = css`
   }
 
   .check-btn:hover {
-    border-color: ${token('color.fg.default')};
+    border-color: color-mix(in srgb, ${token('color.fg.default')} 48%, transparent);
   }
 
   .check-btn[aria-checked='true'],
   .check-btn[aria-checked='mixed'] {
     background: ${token('color.accent.default')};
     border-color: transparent;
+    box-shadow: none;
   }
 
   .check-btn[aria-checked='true']:hover,
   .check-btn[aria-checked='mixed']:hover {
     background: ${token('color.accent.hover')};
-    border-color: ${token('color.accent.borderHover')};
+    border-color: transparent;
   }
 
   .check-btn:focus-visible {

@@ -136,7 +136,7 @@ export const stepperStyles = css`
     height: var(--_icon-size);
     flex-shrink: 0;
     border-radius: var(--_radius);
-    border: 2px solid ${token('color.stroke.control')};
+    border: 1.5px solid ${token('color.stroke.control')};
     background: ${token('color.bg.layerAlt')};
     color: ${token('color.fg.secondary')};
     font-size: var(--_title-size);
@@ -149,7 +149,7 @@ export const stepperStyles = css`
   }
 
   .step-btn:hover:not(:disabled):not(.locked) .icon {
-    border-color: ${token('color.accent.borderHover')};
+    border-color: ${token('color.accent.default')};
   }
 
   .step-btn[data-state='active'] .icon {
@@ -170,7 +170,7 @@ export const stepperStyles = css`
 
   .step-btn[data-state='completed']:hover:not(:disabled):not(.locked) .icon {
     background: ${token('color.accent.hover')};
-    border-color: ${token('color.accent.borderHover')};
+    border-color: ${token('color.accent.hover')};
   }
 
   .icon svg {

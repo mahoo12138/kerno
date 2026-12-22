@@ -152,8 +152,9 @@ export const toastStyles = css`
     display: inline-flex;
     align-items: center;
     padding: 3px 8px;
-    border: 1px solid color-mix(in srgb, ${token('color.accent.default')} 45%, transparent);
-    background: color-mix(in srgb, ${token('color.accent.default')} 14%, transparent);
+    border-radius: ${token('shape.radius.control')};
+    border: 1px solid color-mix(in srgb, ${token('color.accent.default')} 38%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.default')} 12%, transparent);
     color: ${token('color.accent.text')};
     font-family: ${token('font.family.sans')};
     font-size: ${token('font.size.xs')};
@@ -169,8 +170,8 @@ export const toastStyles = css`
   }
 
   .action-btn:hover {
-    background: color-mix(in srgb, ${token('color.accent.hover')} 22%, transparent);
-    border-color: ${token('color.accent.borderHover')};
+    background: color-mix(in srgb, ${token('color.accent.hover')} 20%, transparent);
+    border-color: ${token('color.accent.default')};
   }
 
   .action-btn:active {

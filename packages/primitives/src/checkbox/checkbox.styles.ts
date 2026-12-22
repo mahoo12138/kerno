@@ -14,10 +14,9 @@ import { token } from '@kerno/tokens';
  * --k-checkbox-fg
  * --k-checkbox-border-color
  *
- * Styled after authentic Windows 10 (MDL2 / Fluent 1) CheckBox:
- * - 20×20 sharp square (`0px` radius by default; `4px` for chamfer/scallop/notch)
- * - Unchecked: transparent background, crisp 2px high-contrast border
- * - Checked/Indeterminate: solid Accent fill, chromatic 2px Accent hover border frame
+ * Kerno architectural checkbox (`<k-checkbox>`):
+ * - Crisp `1px` architectural border with elevated layer fill at rest
+ * - Solid Accent fill when checked/indeterminate with smooth hover ramp (no 2px frame jump)
  */
 export const checkboxStyles = css`
   :host {
@@ -69,7 +68,10 @@ export const checkboxStyles = css`
 
   .control {
     all: unset;
-    --_border: var(--k-checkbox-border-color, ${token('color.fg.secondary')});
+    --_border: var(
+      --k-checkbox-border-color,
+      color-mix(in srgb, ${token('color.fg.default')} 32%, transparent)
+    );
     position: relative;
     box-sizing: border-box;
     display: inline-flex;
@@ -78,41 +80,47 @@ export const checkboxStyles = css`
     width: var(--k-checkbox-size, var(--_size));
     height: var(--k-checkbox-size, var(--_size));
     border-radius: var(--k-checkbox-radius, var(--_radius));
-    border: 2px solid var(--_border);
-    background: var(--k-checkbox-bg, transparent);
+    border: 1px solid var(--_border);
+    background: var(--k-checkbox-bg, ${token('color.bg.layer')});
     color: var(--k-checkbox-fg, ${token('color.accent.fg')});
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     flex-shrink: 0;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .shape-stroke {
     position: absolute;
-    inset: -2px;
-    width: calc(100% + 4px);
-    height: calc(100% + 4px);
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     pointer-events: none;
     overflow: visible;
     fill: none;
     stroke: var(--_border);
-    stroke-width: 2px;
+    stroke-width: 1.5px;
     transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .base:hover:not(.disabled) .control {
-    --_border: var(--k-checkbox-border-color, ${token('color.fg.default')});
+    --_border: var(
+      --k-checkbox-border-color,
+      color-mix(in srgb, ${token('color.fg.default')} 48%, transparent)
+    );
   }
 
   .base:active:not(.disabled) .control {
-    background: ${token('color.control.active')};
-    --_border: transparent;
+    background: color-mix(in srgb, ${token('color.fg.default')} 8%, ${token('color.bg.layer')});
+    box-shadow: none;
   }
 
   :host([checked]) .control,
   :host([indeterminate]) .control {
     background: var(--k-checkbox-checked-bg, ${token('color.accent.default')});
     --_border: transparent;
+    box-shadow: none;
   }
 
   :host([checked]) .base:hover:not(.disabled) .control,
@@ -121,7 +129,7 @@ export const checkboxStyles = css`
       --k-checkbox-checked-bg-hover,
       var(--k-checkbox-checked-bg, ${token('color.accent.hover')})
     );
-    --_border: var(--k-checkbox-checked-border-hover, ${token('color.accent.borderHover')});
+    --_border: var(--k-checkbox-checked-border-hover, transparent);
   }
 
   :host([checked]) .base:active:not(.disabled) .control,
@@ -141,9 +149,10 @@ export const checkboxStyles = css`
   }
 
   .control:disabled {
-    background: transparent;
-    --_border: ${token('color.fg.disabled')};
+    background: ${token('color.control.disabled')};
+    --_border: ${token('color.stroke.default')};
     color: ${token('color.fg.disabled')};
+    box-shadow: none;
   }
 
   :host([checked]) .control:disabled,
@@ -157,6 +166,7 @@ export const checkboxStyles = css`
   :host([shape='scallop']) .control,
   :host([shape='notch']) .control {
     border-color: transparent;
+    box-shadow: none;
   }
 
   .indicator {

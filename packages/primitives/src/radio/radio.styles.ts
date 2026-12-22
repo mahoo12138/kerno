@@ -12,9 +12,9 @@ import { token } from '@kerno/tokens';
  * --k-radio-dot-color
  * --k-radio-border-color
  *
- * Styled after authentic Windows 10 (MDL2 / Fluent 1) RadioButton:
- * - Unchecked: transparent circle, 2px high-contrast border
- * - Checked: 2px solid Accent outer ring + matching chromatic Accent center dot
+ * Kerno architectural radio button (`<k-radio>`):
+ * - Unchecked: crisp `1.5px` architectural ring with elevated layer fill
+ * - Checked: `1.5px` Accent outer ring + matching chromatic Accent center dot
  */
 export const radioStyles = css`
   :host {
@@ -67,8 +67,9 @@ export const radioStyles = css`
     width: var(--k-radio-size, var(--_size));
     height: var(--k-radio-size, var(--_size));
     border-radius: ${token('radius.full')};
-    border: 2px solid var(--k-radio-border-color, ${token('color.fg.secondary')});
-    background: var(--k-radio-bg, transparent);
+    border: 1.5px solid
+      var(--k-radio-border-color, color-mix(in srgb, ${token('color.fg.default')} 32%, transparent));
+    background: var(--k-radio-bg, ${token('color.bg.layer')});
     flex-shrink: 0;
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
@@ -76,20 +77,23 @@ export const radioStyles = css`
   }
 
   .base:hover:not(.disabled) .control {
-    border-color: var(--k-radio-border-color, ${token('color.fg.default')});
+    border-color: var(
+      --k-radio-border-color,
+      color-mix(in srgb, ${token('color.fg.default')} 48%, transparent)
+    );
   }
 
   .base:active:not(.disabled) .control {
-    border-color: ${token('color.fg.tertiary')};
+    background: color-mix(in srgb, ${token('color.fg.default')} 6%, ${token('color.bg.layer')});
   }
 
   :host([checked]) .control {
-    background: var(--k-radio-checked-bg, transparent);
+    background: var(--k-radio-checked-bg, ${token('color.bg.layer')});
     border-color: var(--k-radio-checked-border-color, ${token('color.accent.default')});
   }
 
   :host([checked]) .base:hover:not(.disabled) .control {
-    border-color: var(--k-radio-checked-border-hover, ${token('color.accent.borderHover')});
+    border-color: var(--k-radio-checked-border-hover, ${token('color.accent.hover')});
   }
 
   :host([checked]) .base:active:not(.disabled) .control {
@@ -107,8 +111,8 @@ export const radioStyles = css`
   }
 
   .control:disabled {
-    background: transparent;
-    border-color: ${token('color.fg.disabled')};
+    background: ${token('color.control.disabled')};
+    border-color: ${token('color.stroke.default')};
   }
 
   :host([checked]) .control:disabled {

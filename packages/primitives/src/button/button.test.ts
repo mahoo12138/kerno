@@ -52,17 +52,19 @@ describe('<k-button>', () => {
     expect(getComputedStyle(base).borderTopLeftRadius).toBe('7px');
   });
 
-  it('uses chromatic accent hover border and allows --k-button-border-hover override', async () => {
+  it('uses 1px Kerno border without accent hover jump and allows --k-button-border-hover override', async () => {
     document.head.insertAdjacentHTML(
       'beforeend',
-      '<style id="t-hover">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); --k-color-accent-border-hover: rgb(94, 234, 212); }</style>',
+      '<style id="t-hover">:root { --k-color-accent-default: rgb(13, 148, 136); --k-color-accent-hover: rgb(20, 184, 166); }</style>',
     );
     const el = (await mount('<k-button variant="accent">Accent</k-button>')) as KButton;
     const base = el.shadowRoot!.querySelector<HTMLButtonElement>('.base')!;
+    expect(getComputedStyle(base).borderTopWidth).toBe('1px');
     expect(getComputedStyle(base).borderTopColor).toBe('rgba(0, 0, 0, 0)');
 
     await userEvent.hover(base);
-    expect(getComputedStyle(base).borderTopColor).toBe('rgb(94, 234, 212)');
+    expect(getComputedStyle(base).backgroundColor).toBe('rgb(20, 184, 166)');
+    expect(getComputedStyle(base).borderTopColor).toBe('rgba(0, 0, 0, 0)');
 
     el.style.setProperty('--k-button-border-hover', 'rgb(12, 34, 56)');
     expect(getComputedStyle(base).borderTopColor).toBe('rgb(12, 34, 56)');

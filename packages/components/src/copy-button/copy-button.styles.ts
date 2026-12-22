@@ -43,11 +43,14 @@ export const copyButtonStyles = css`
     gap: 6px;
     min-height: var(--_height);
     padding-inline: var(--_pad-x);
-    border: 2px solid transparent;
+    border: 1px solid ${token('color.stroke.control')};
     border-radius: var(--k-copy-button-radius, ${token('shape.radius.control')});
     overflow: hidden;
-    background: ${token('color.control.default')};
+    background: ${token('color.bg.layer')};
     color: ${token('color.fg.default')};
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      inset 0 -1px 0 ${token('color.stroke.subtle')};
     font-size: var(--_font-size);
     font-weight: ${token('font.weight.medium')};
     line-height: 1;
@@ -58,6 +61,7 @@ export const copyButtonStyles = css`
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -77,7 +81,7 @@ export const copyButtonStyles = css`
     opacity: 0;
     background: radial-gradient(
       110px circle at var(--_kx, 50%) var(--_ky, 50%),
-      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      color-mix(in srgb, ${token('color.accent.default')} 12%, transparent),
       transparent 72%
     );
     transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
@@ -94,31 +98,40 @@ export const copyButtonStyles = css`
   }
 
   .btn:hover:not(:disabled) {
-    background: ${token('color.control.hover')};
-    border-color: color-mix(in srgb, ${token('color.fg.default')} 40%, transparent);
+    background: color-mix(in srgb, ${token('color.fg.default')} 4%, ${token('color.bg.layer')});
+    border-color: color-mix(in srgb, ${token('color.fg.default')} 26%, transparent);
   }
 
   .btn:active:not(:disabled) {
-    background: ${token('color.control.active')};
+    background: color-mix(in srgb, ${token('color.fg.default')} 8%, ${token('color.bg.layer')});
+    border-color: ${token('color.stroke.control')};
+    box-shadow: none;
   }
 
   :host([variant='accent']) .btn {
     background: ${token('color.accent.default')};
+    border-color: transparent;
     color: ${token('color.accent.fg')};
+    box-shadow:
+      0 1px 2px color-mix(in srgb, ${token('color.accent.default')} 24%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   :host([variant='accent']) .btn:hover:not(:disabled) {
     background: ${token('color.accent.hover')};
-    border-color: ${token('color.accent.borderHover')};
+    border-color: transparent;
   }
 
   :host([variant='accent']) .btn:active:not(:disabled) {
     background: ${token('color.accent.active')};
-    border-color: ${token('color.accent.active')};
+    border-color: transparent;
+    box-shadow: none;
   }
 
   :host([variant='subtle']) .btn {
     background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 
   :host([variant='subtle']) .btn:hover:not(:disabled) {
@@ -126,10 +139,16 @@ export const copyButtonStyles = css`
     border-color: transparent;
   }
 
+  :host([variant='subtle']) .btn:active:not(:disabled) {
+    background: ${token('color.subtle.active')};
+    border-color: transparent;
+  }
+
   :host([copied]) .btn {
     background: ${token('color.status.success.bg')};
     border-color: ${token('color.status.success.solid')};
     color: ${token('color.status.success.fg')};
+    box-shadow: none;
   }
 
   .btn:focus-visible {

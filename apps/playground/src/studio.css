@@ -400,7 +400,7 @@ k-tile-bound {
   width: 28px;
   height: 28px;
   border-radius: var(--k-radius-full);
-  border: 2px solid var(--k-color-stroke-control);
+  border: 1px solid var(--k-color-stroke-control);
   cursor: pointer;
   padding: 0;
   transition:

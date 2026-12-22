@@ -38,7 +38,7 @@ export const uploadStyles = css`
     min-height: 112px;
     padding: var(--k-upload-padding, 20px 16px);
     border-radius: var(--k-upload-radius, ${token('shape.radius.control')});
-    border: 2px dashed ${token('color.stroke.strong')};
+    border: 1.5px dashed ${token('color.stroke.control')};
     overflow: hidden;
     background: var(--k-upload-bg, ${token('color.bg.layer')});
     color: ${token('color.fg.default')};

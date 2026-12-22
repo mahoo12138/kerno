@@ -14,9 +14,9 @@ const exitEasing = token('motion.easing.accelerate');
  * --k-command-border-color
  * --k-command-backdrop-bg
  *
- * Styled after Windows 10 Fluent 1 / PowerToys Run command palette:
- * - Sharp `0px` top-weighted Top-Layer panel with crisp `1px` frame & Acrylic support
- * - `2px` Accent search focus underline and `3px` left Accent active-item bar
+ * Kerno architectural command palette (`<k-command>`):
+ * - Top-weighted Top-Layer panel with crisp `1px` frame & Acrylic support
+ * - `1px` Accent search focus underline and `3px` left Accent active-item bar
  */
 export const commandStyles = css`
   :host {
@@ -146,7 +146,7 @@ export const commandStyles = css`
     gap: ${token('spacing.sm')};
     padding: 0 ${token('spacing.md')};
     min-height: 46px;
-    border-bottom: 2px solid ${token('color.stroke.default')};
+    border-bottom: 1px solid ${token('color.stroke.default')};
     transition: border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 

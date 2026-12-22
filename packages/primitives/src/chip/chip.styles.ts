@@ -48,11 +48,12 @@ export const chipStyles = css`
     gap: 6px;
     min-height: var(--_height);
     padding-inline: var(--_pad-x);
-    border: 2px solid ${token('color.stroke.control')};
+    border: 1px solid ${token('color.stroke.control')};
     border-radius: var(--_radius);
     overflow: hidden;
     background: ${token('color.bg.layer')};
     color: ${token('color.fg.default')};
+    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
     font-size: var(--_font-size);
     font-weight: ${token('font.weight.medium')};
     line-height: 1;
@@ -63,6 +64,7 @@ export const chipStyles = css`
     transition:
       background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
       transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
@@ -82,7 +84,7 @@ export const chipStyles = css`
     opacity: 0;
     background: radial-gradient(
       90px circle at var(--_kx, 50%) var(--_ky, 50%),
-      color-mix(in srgb, ${token('color.accent.default')} 14%, transparent),
+      color-mix(in srgb, ${token('color.accent.default')} 12%, transparent),
       transparent 72%
     );
     transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
@@ -99,12 +101,13 @@ export const chipStyles = css`
   }
 
   .chip:hover:not(:disabled) {
-    background: ${token('color.control.hover')};
-    border-color: color-mix(in srgb, ${token('color.fg.default')} 55%, transparent);
+    background: color-mix(in srgb, ${token('color.fg.default')} 4%, ${token('color.bg.layer')});
+    border-color: color-mix(in srgb, ${token('color.fg.default')} 26%, transparent);
   }
 
   .chip:active:not(:disabled) {
-    background: ${token('color.control.active')};
+    background: color-mix(in srgb, ${token('color.fg.default')} 8%, ${token('color.bg.layer')});
+    box-shadow: none;
   }
 
   .chip:focus-visible {
@@ -114,47 +117,50 @@ export const chipStyles = css`
 
   /* Outline variant (default) checked */
   :host([checked]) .chip {
-    border-color: ${token('color.accent.default')};
-    background: color-mix(in srgb, ${token('color.accent.default')} 14%, transparent);
+    border-color: color-mix(in srgb, ${token('color.accent.default')} 55%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.default')} 12%, transparent);
     color: ${token('color.accent.text')};
+    box-shadow: none;
   }
 
   :host([checked]) .chip:hover:not(:disabled) {
-    border-color: ${token('color.accent.borderHover')};
-    background: color-mix(in srgb, ${token('color.accent.hover')} 20%, transparent);
+    border-color: ${token('color.accent.default')};
+    background: color-mix(in srgb, ${token('color.accent.hover')} 18%, transparent);
   }
 
-  /* Filled variant checked — full Fluent 1 chromatic Accent ramp */
+  /* Filled variant checked — Kerno Accent ramp */
   :host([variant='filled'][checked]) .chip {
     background: ${token('color.accent.default')};
-    border-color: ${token('color.accent.default')};
+    border-color: transparent;
     color: ${token('color.accent.fg')};
+    box-shadow: none;
   }
 
   :host([variant='filled'][checked]) .chip:hover:not(:disabled) {
     background: ${token('color.accent.hover')};
-    border-color: ${token('color.accent.borderHover')};
+    border-color: transparent;
   }
 
   :host([variant='filled'][checked]) .chip:active:not(:disabled) {
     background: ${token('color.accent.active')};
-    border-color: ${token('color.accent.active')};
+    border-color: transparent;
   }
 
   /* Light variant */
   :host([variant='light']) .chip {
     border-color: transparent;
     background: ${token('color.control.default')};
+    box-shadow: none;
   }
 
   :host([variant='light'][checked]) .chip {
     border-color: transparent;
-    background: color-mix(in srgb, ${token('color.accent.default')} 20%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.default')} 18%, transparent);
     color: ${token('color.accent.text')};
   }
 
   :host([variant='light'][checked]) .chip:hover:not(:disabled) {
-    background: color-mix(in srgb, ${token('color.accent.hover')} 28%, transparent);
+    background: color-mix(in srgb, ${token('color.accent.hover')} 26%, transparent);
   }
 
   /* Disabled */

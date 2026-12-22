@@ -92,7 +92,7 @@ export const rangeSliderStyles = css`
     width: var(--_thumb);
     height: var(--_thumb);
     border-radius: ${token('radius.full')};
-    border: 2px solid ${token('color.accent.default')};
+    border: 1.5px solid ${token('color.accent.default')};
     background: ${token('color.bg.layer')};
     box-shadow: ${token('elevation.1')};
     cursor: grab;
@@ -116,7 +116,7 @@ export const rangeSliderStyles = css`
   }
 
   .thumb:hover:not([aria-disabled='true']) {
-    border-color: ${token('color.accent.borderHover')};
+    border-color: ${token('color.accent.hover')};
   }
 
   .thumb:hover:not([aria-disabled='true'])::after {
