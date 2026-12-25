@@ -1,40 +1,32 @@
-import { prop, state } from './decorators.js';
 import { KernoElement } from './element.js';
-import { LocalizeController } from './i18n.js';
+import { ScopedLocalizeController, seedDefaults } from './i18n-core.js';
+import type { LocalizeController } from './i18n.js';
+import { installProperties } from './properties.js';
+
+const USER_INVALID = 'data-user-invalid';
 
 /** Input types that block implicit submission when a form has no submit button (HTML spec). */
-const BLOCKING_INPUT_TYPES = new Set([
-  'text',
-  'search',
-  'url',
-  'tel',
-  'email',
-  'password',
-  'date',
-  'month',
-  'week',
-  'time',
-  'datetime-local',
-  'number',
-]);
+const BLOCKING_INPUT_TYPES = new Set(
+  'text,search,url,tel,email,password,date,month,week,time,datetime-local,number'.split(','),
+);
 
 function isSubmitButton(el: Element): el is HTMLElement {
   if (el instanceof HTMLButtonElement) return el.type === 'submit';
   if (el instanceof HTMLInputElement) return el.type === 'submit' || el.type === 'image';
-  const ctor = el.constructor as { formAssociated?: boolean };
-  return ctor.formAssociated === true && (el as Element & { type?: unknown }).type === 'submit';
+  return (
+    (el.constructor as { formAssociated?: boolean }).formAssociated === true &&
+    (el as Element & { type?: unknown }).type === 'submit'
+  );
 }
 
-function isDisabledSubmitButton(el: HTMLElement): boolean {
-  const maybe = el as HTMLElement & { isDisabled?: boolean; disabled?: boolean };
-  return Boolean(maybe.isDisabled) || Boolean(maybe.disabled) || el.matches(':disabled');
-}
+const isDisabledSubmitButton = (
+  el: HTMLElement & { isDisabled?: boolean; disabled?: boolean },
+): boolean => Boolean(el.isDisabled || el.disabled || el.matches(':disabled'));
 
-function blocksImplicitSubmission(el: Element): boolean {
-  if (el instanceof HTMLInputElement) return BLOCKING_INPUT_TYPES.has(el.type);
-  const ctor = el.constructor as { blocksImplicitSubmission?: boolean };
-  return ctor.blocksImplicitSubmission === true;
-}
+const blocksImplicitSubmission = (el: Element): boolean =>
+  el instanceof HTMLInputElement
+    ? BLOCKING_INPUT_TYPES.has(el.type)
+    : (el.constructor as { blocksImplicitSubmission?: boolean }).blocksImplicitSubmission === true;
 
 /**
  * Base for form-associated controls, built on `ElementInternals`.
@@ -46,6 +38,7 @@ function blocksImplicitSubmission(el: Element): boolean {
  */
 export abstract class FormAssociatedElement extends KernoElement {
   static readonly formAssociated = true;
+  static override observeAriaAttributes = true;
 
   /**
    * Whether the control counts as a "field that blocks implicit submission",
@@ -54,22 +47,40 @@ export abstract class FormAssociatedElement extends KernoElement {
    */
   static readonly blocksImplicitSubmission: boolean = false;
 
-  @prop({ reflect: true }) accessor name = '';
-  @prop({ type: Boolean, reflect: true }) accessor disabled = false;
-  @prop({ type: Boolean, reflect: true }) accessor required = false;
-
+  declare name: string;
+  declare disabled: boolean;
+  declare required: boolean;
   /** Disabled through an ancestor `<fieldset disabled>` (or own attribute). */
-  @state() protected accessor formDisabled = false;
+  declare protected formDisabled: boolean;
 
   #interacted = false;
+  #loc: ScopedLocalizeController | null = null;
+
+  static {
+    installProperties(
+      this as unknown as { readonly prototype: FormAssociatedElement & { formDisabled: boolean } },
+      {
+        name: ['', { reflect: true }],
+        disabled: [false, { type: Boolean, reflect: true }],
+        required: [false, { type: Boolean, reflect: true }],
+        formDisabled: [false, {}, true],
+      },
+    );
+  }
 
   /** Localized messages in the control's language (see `LocalizeController`). */
-  protected readonly localize = new LocalizeController(this);
+  protected get localize(): LocalizeController {
+    if (!this.#loc) {
+      seedDefaults({ invalidValue: 'Invalid value' });
+      this.#loc = new ScopedLocalizeController(this);
+    }
+    return this.#loc as LocalizeController;
+  }
 
   constructor() {
     super();
     this.addEventListener('invalid', () => {
-      this.toggleAttribute('data-user-invalid', true);
+      this.toggleAttribute(USER_INVALID, true);
     });
   }
 
@@ -104,14 +115,14 @@ export abstract class FormAssociatedElement extends KernoElement {
 
   reportValidity(): boolean {
     const valid = this.internals.reportValidity();
-    this.toggleAttribute('data-user-invalid', !valid);
+    this.toggleAttribute(USER_INVALID, !valid);
     return valid;
   }
 
   /** Marks that the user has edited/interacted with the control and refreshes `data-user-invalid`. */
   protected markInteracted(): void {
     this.#interacted = true;
-    this.toggleAttribute('data-user-invalid', !this.internals.validity.valid);
+    this.toggleAttribute(USER_INVALID, !this.internals.validity.valid);
   }
 
   /** Sets the element's form submission value via `ElementInternals`. */
@@ -128,15 +139,13 @@ export abstract class FormAssociatedElement extends KernoElement {
     message?: string,
     anchor?: HTMLElement,
   ): void {
-    const hasError = Object.values(flags).some(Boolean);
-    if (hasError) {
-      this.internals.setValidity(flags, message || this.localize.term('invalidValue'), anchor);
-    } else {
-      this.internals.setValidity({});
-    }
-    if (this.#interacted || !hasError) {
-      this.toggleAttribute('data-user-invalid', hasError);
-    }
+    const err = Object.values(flags).some(Boolean);
+    this.internals.setValidity(
+      err ? flags : {},
+      err ? message || this.localize.term('invalidValue') : undefined,
+      err ? anchor : undefined,
+    );
+    if (this.#interacted || !err) this.toggleAttribute(USER_INVALID, err);
   }
 
   /**
@@ -169,6 +178,6 @@ export abstract class FormAssociatedElement extends KernoElement {
 
   formResetCallback(): void {
     this.#interacted = false;
-    this.removeAttribute('data-user-invalid');
+    this.removeAttribute(USER_INVALID);
   }
 }

@@ -1,5 +1,9 @@
-import { isServer, type ReactiveController, type ReactiveControllerHost } from '@kerno/core';
-import { prefersReducedMotion } from '../motion/index.js';
+import {
+  isServer,
+  prefersReducedMotion,
+  type ReactiveController,
+  type ReactiveControllerHost,
+} from '@kerno/core';
 import { computePhysicalTilt } from '../pressure/index.js';
 import { RevealController } from '../reveal/index.js';
 import { cancelFrame, scheduleFrame } from '../surface/scheduler.js';
@@ -56,6 +60,7 @@ export class ShapeOutlineController implements ReactiveController {
   #canvasDirty = false;
   #dpr = 1;
   #pressureListening = false;
+  #pressureWindowListening = false;
   #pressureTarget: HTMLElement | null = null;
   #pressed = false;
 
@@ -280,8 +285,6 @@ export class ShapeOutlineController implements ReactiveController {
         this.#pressureListening = true;
         this.#pressureTarget = target;
         target.addEventListener('pointerdown', this.#onPointerDown, { passive: true });
-        window.addEventListener('pointerup', this.#onPointerUp, { passive: true });
-        window.addEventListener('pointercancel', this.#onPointerUp, { passive: true });
       }
     } else if (this.#pressureListening) {
       this.#removePressureListeners();
@@ -290,10 +293,23 @@ export class ShapeOutlineController implements ReactiveController {
   }
 
   #removePressureListeners(): void {
+    this.#detachPressureWindowRelease();
     if (!this.#pressureListening) return;
     this.#pressureListening = false;
     this.#pressureTarget?.removeEventListener('pointerdown', this.#onPointerDown);
     this.#pressureTarget = null;
+  }
+
+  #attachPressureWindowRelease(): void {
+    if (isServer || this.#pressureWindowListening) return;
+    this.#pressureWindowListening = true;
+    window.addEventListener('pointerup', this.#onPointerUp, { passive: true });
+    window.addEventListener('pointercancel', this.#onPointerUp, { passive: true });
+  }
+
+  #detachPressureWindowRelease(): void {
+    if (!this.#pressureWindowListening) return;
+    this.#pressureWindowListening = false;
     window.removeEventListener('pointerup', this.#onPointerUp);
     window.removeEventListener('pointercancel', this.#onPointerUp);
   }
@@ -317,6 +333,7 @@ export class ShapeOutlineController implements ReactiveController {
     );
     this.#pressed = true;
     target.style.transform = cssTransform;
+    this.#attachPressureWindowRelease();
   };
 
   #onPointerUp = (): void => {
@@ -324,6 +341,7 @@ export class ShapeOutlineController implements ReactiveController {
   };
 
   #resetPressure(): void {
+    this.#detachPressureWindowRelease();
     if (!this.#pressed && !this.#pressureTarget?.style.transform) return;
     this.#pressed = false;
     if (this.#pressureTarget) {

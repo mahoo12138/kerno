@@ -182,16 +182,6 @@
       "source": "./src/scrollbar/define.ts",
       "default": "./dist/scrollbar/define.js"
     },
-    "./tile": {
-      "types": "./dist/tile/index.d.ts",
-      "source": "./src/tile/index.ts",
-      "default": "./dist/tile/index.js"
-    },
-    "./tile/define": {
-      "types": "./dist/tile/define.d.ts",
-      "source": "./src/tile/define.ts",
-      "default": "./dist/tile/define.js"
-    },
     "./alert": {
       "types": "./dist/alert/index.d.ts",
       "source": "./src/alert/index.ts",
@@ -402,16 +392,6 @@
       "source": "./src/timeline/define.ts",
       "default": "./dist/timeline/define.js"
     },
-    "./ring-progress": {
-      "types": "./dist/ring-progress/index.d.ts",
-      "source": "./src/ring-progress/index.ts",
-      "default": "./dist/ring-progress/index.js"
-    },
-    "./ring-progress/define": {
-      "types": "./dist/ring-progress/define.d.ts",
-      "source": "./src/ring-progress/define.ts",
-      "default": "./dist/ring-progress/define.js"
-    },
     "./color-picker": {
       "types": "./dist/color-picker/index.d.ts",
       "source": "./src/color-picker/index.ts",
@@ -462,36 +442,6 @@
       "source": "./src/copy-button/define.ts",
       "default": "./dist/copy-button/define.js"
     },
-    "./bar-chart": {
-      "types": "./dist/bar-chart/index.d.ts",
-      "source": "./src/bar-chart/index.ts",
-      "default": "./dist/bar-chart/index.js"
-    },
-    "./bar-chart/define": {
-      "types": "./dist/bar-chart/define.d.ts",
-      "source": "./src/bar-chart/define.ts",
-      "default": "./dist/bar-chart/define.js"
-    },
-    "./distribution-bar": {
-      "types": "./dist/distribution-bar/index.d.ts",
-      "source": "./src/distribution-bar/index.ts",
-      "default": "./dist/distribution-bar/index.js"
-    },
-    "./distribution-bar/define": {
-      "types": "./dist/distribution-bar/define.d.ts",
-      "source": "./src/distribution-bar/define.ts",
-      "default": "./dist/distribution-bar/define.js"
-    },
-    "./sparkline": {
-      "types": "./dist/sparkline/index.d.ts",
-      "source": "./src/sparkline/index.ts",
-      "default": "./dist/sparkline/index.js"
-    },
-    "./sparkline/define": {
-      "types": "./dist/sparkline/define.d.ts",
-      "source": "./src/sparkline/define.ts",
-      "default": "./dist/sparkline/define.js"
-    },
     "./sidebar": {
       "types": "./dist/sidebar/index.d.ts",
       "source": "./src/sidebar/index.ts",
@@ -510,13 +460,12 @@
     "!src/**/*.test.ts"
   ],
   "scripts": {
-    "build": "tsc -b"
+    "build": "tsc -b && node ../../scripts/build-package.mjs"
   },
   "dependencies": {
     "@kerno/core": "workspace:^",
     "@kerno/effects": "workspace:^",
     "@kerno/primitives": "workspace:^",
-    "@kerno/tokens": "workspace:^",
-    "tslib": "^2.9.1"
+    "@kerno/tokens": "workspace:^"
   }
 }

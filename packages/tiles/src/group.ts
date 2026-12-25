@@ -1,9 +1,12 @@
 import {
-  observeSurfaceEnvironment,
+  KernoElement,
+  css,
+  getActiveElement,
   prefersReducedMotion,
-  type SurfaceMotionState,
-} from '@kerno/effects';
-import { resolveLang, translate } from '@kerno/core';
+  resolveLang,
+  translate,
+} from '@kerno/core';
+import { observeSurfaceEnvironment, type SurfaceMotionState } from '@kerno/effects/surface';
 import { bandCount, closestBoundary, type KTileBoundary } from './boundary.js';
 import {
   bandShift,
@@ -49,41 +52,41 @@ interface Settle {
 const MOVE_SETTLE: Settle = { duration: REPOSITION_MS, together: false };
 const DROP_SETTLE: Settle = { duration: DROP_MS, together: true };
 
-const STYLE = `
-:host {
-  display: block;
-  position: relative;
-  --k-tilt-mode: absolute;
-}
-::slotted(*) {
-  position: absolute;
-  left: 0;
-  top: 0;
-  box-sizing: border-box;
-  margin: 0;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  touch-action: manipulation;
-}
-:host([drag="press"]) ::slotted(*) {
-  touch-action: none;
-}
-:host([drag="cross-slide"]) ::slotted(*) {
-  touch-action: pan-x pinch-zoom;
-}
-.announce {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+const tileGroupStyles = css`
+  :host {
+    display: block;
+    position: relative;
+    --k-tilt-mode: absolute;
+  }
+  ::slotted(*) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    box-sizing: border-box;
+    margin: 0;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  :host([drag='press']) ::slotted(*) {
+    touch-action: none;
+  }
+  :host([drag='cross-slide']) ::slotted(*) {
+    touch-action: pan-x pinch-zoom;
+  }
+  .announce {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `;
 
 interface Metrics {
@@ -197,12 +200,6 @@ export interface TileContextMenuDetail {
   pointerType: string;
 }
 
-const template = typeof document !== 'undefined' ? document.createElement('template') : null;
-if (template) template.innerHTML = `<style>${STYLE}</style><slot></slot>`;
-
-const ElementBase: typeof HTMLElement =
-  typeof HTMLElement !== 'undefined' ? HTMLElement : (class {} as unknown as typeof HTMLElement);
-
 /**
  * Windows 8 / Windows 10 Start Screen cell-spanning tile group (`<k-tile-group>`).
  *
@@ -214,12 +211,14 @@ const ElementBase: typeof HTMLElement =
  *
  * @tag k-tile-group
  */
-export class KTileGroup extends ElementBase {
-  static get observedAttributes(): string[] {
+export class KTileGroup extends KernoElement {
+  static override styles = tileGroupStyles;
+  static override template = /* html */ `<slot></slot><div class="announce" role="status" aria-live="polite"></div>`;
+
+  static override get observedAttributes(): string[] {
     return ['drag', 'strip', 'orientation'];
   }
 
-  readonly #root: ShadowRoot;
   readonly #shown = new Map<HTMLElement, Shown>();
   #resizeObserver: ResizeObserver | null = null;
   #mutationObserver: MutationObserver | null = null;
@@ -251,13 +250,12 @@ export class KTileGroup extends ElementBase {
 
   describeMove: DescribeMove = describeMoved;
 
-  constructor() {
-    super();
-    this.#root = this.attachShadow({ mode: 'open' });
-    if (template) this.#root.appendChild(template.content.cloneNode(true));
+  protected override setup(): void {
+    this.#live = this.renderRoot.querySelector('.announce') as HTMLElement | null;
   }
 
-  connectedCallback(): void {
+  override connectedCallback(): void {
+    super.connectedCallback();
     this.addEventListener('pointerdown', this.#onPointerDown);
     this.addEventListener('contextmenu', this.#onContextMenu);
     this.addEventListener('touchmove', this.#onTouchMove, {
@@ -283,13 +281,6 @@ export class KTileGroup extends ElementBase {
       });
       this.#resizeObserver.observe(this);
     }
-    if (!this.#live) {
-      this.#live = document.createElement('div');
-      this.#live.className = 'announce';
-      this.#live.setAttribute('role', 'status');
-      this.#live.setAttribute('aria-live', 'polite');
-      this.#root.appendChild(this.#live);
-    }
     this.#unobserveEnv = observeSurfaceEnvironment(this, this.#onEnvironmentChange);
     this.#boundary = closestBoundary(this);
     if (this.#boundary) this.#boundary.add(this);
@@ -298,7 +289,8 @@ export class KTileGroup extends ElementBase {
     this.#watchEntrance();
   }
 
-  disconnectedCallback(): void {
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
     this.#unobserveEnv?.();
     this.#unobserveEnv = null;
     if (this.#styleCheck) cancelAnimationFrame(this.#styleCheck);
@@ -325,8 +317,9 @@ export class KTileGroup extends ElementBase {
     this.#boundary = null;
   }
 
-  attributeChangedCallback(name: string): void {
-    if ((name === 'strip' || name === 'orientation') && this.isConnected) {
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (old !== value && (name === 'strip' || name === 'orientation') && this.isConnected) {
       this.#schedule(true);
     }
   }
@@ -1316,7 +1309,7 @@ export class KTileGroup extends ElementBase {
     if (typeof self.moveBefore === 'function') {
       self.moveBefore(tile, next);
     } else {
-      const focused = deepActiveElement();
+      const focused = getActiveElement() as HTMLElement | null;
       this.insertBefore(tile, next);
       if (focused && within(focused, tile)) focused.focus({ preventScroll: true });
     }
@@ -1564,14 +1557,6 @@ function isEditable(el: HTMLElement): boolean {
     el.tagName === 'SELECT' ||
     el.isContentEditable
   );
-}
-
-function deepActiveElement(): HTMLElement | null {
-  let el = document.activeElement as HTMLElement | null;
-  while (el && el.shadowRoot && el.shadowRoot.activeElement) {
-    el = el.shadowRoot.activeElement as HTMLElement;
-  }
-  return el;
 }
 
 function within(node: Node, root: Node): boolean {

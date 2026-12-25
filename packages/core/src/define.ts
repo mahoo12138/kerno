@@ -21,10 +21,7 @@ export function define<T extends CustomElementConstructor>(
   const existing = registry.get(tagName);
   if (existing) {
     if (existing !== ctor && !(existing.prototype instanceof ctor)) {
-      console.warn(
-        `[kerno] <${tagName}> is already defined by another class; skipping. ` +
-          'If two Kerno versions share a page, register one under a different tag name.',
-      );
+      console.warn(`[kerno] <${tagName}> already defined; skipping.`);
     }
     return ctor;
   }

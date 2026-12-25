@@ -7,7 +7,7 @@ import {
   setLabels,
   type PropertyValues,
 } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { NativeDialogController } from '../dialog/native-dialog.js';
 import { drawerStyles } from './drawer.styles.js';
 
@@ -104,7 +104,7 @@ export class KDrawer extends KernoElement {
     this.#headerSlot = this.renderRoot.querySelector('slot[name="header"]') as HTMLSlotElement;
     const closeBtn = this.renderRoot.querySelector('.close-btn') as HTMLButtonElement;
 
-    closeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(closeBtn, 'close');
     closeBtn.addEventListener('click', () => this.#requestClose('close-button'));
 
     this.#headerSlot.addEventListener('slotchange', () => {

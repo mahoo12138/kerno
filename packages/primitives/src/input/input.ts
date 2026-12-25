@@ -10,7 +10,7 @@ import {
 } from '@kerno/core';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '../icon/registry.js';
+import { setIcon } from '../icon/registry.js';
 import { inputStyles } from './input.styles.js';
 
 export type InputType = 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url';
@@ -108,7 +108,7 @@ export class KInput extends FormAssociatedElement {
     this.#clearBtn = this.renderRoot.querySelector('.clear-btn') as HTMLButtonElement;
     this.#passwordBtn = this.renderRoot.querySelector('.password-btn') as HTMLButtonElement;
 
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(this.#clearBtn, 'close');
     this.#renderPasswordIcon();
 
     this.#base.addEventListener('mousedown', (event) => {
@@ -172,11 +172,13 @@ export class KInput extends FormAssociatedElement {
   }
 
   protected override update(changed: PropertyValues): void {
-    const passwordLabel = this.#passwordVisible ? 'hidePassword' : 'showPassword';
     // Localized labels; re-applied whenever the language changes.
     setLabels(this.renderRoot, [
       ['.clear-btn', this.localize.term('clear')],
-      ['.password-btn', this.localize.term(passwordLabel)],
+      [
+        '.password-btn',
+        this.localize.term(this.#passwordVisible ? 'hidePassword' : 'showPassword'),
+      ],
     ]);
     const effectiveType =
       this.type === 'password' && this.#passwordVisible ? 'text' : this.type || 'text';
@@ -234,7 +236,7 @@ export class KInput extends FormAssociatedElement {
       'aria-label',
       this.localize.term(this.#passwordVisible ? 'hidePassword' : 'showPassword'),
     );
-    this.#passwordBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon(iconName) ?? ''}</svg>`;
+    setIcon(this.#passwordBtn, iconName);
   }
 
   #syncFormAndValidity(): void {

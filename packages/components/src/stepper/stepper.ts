@@ -1,6 +1,6 @@
 import { KernoElement, LocalizeController, emit, prop, type PropertyValues } from '@kerno/core';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { hasIcon, setIcon } from '@kerno/primitives/icon';
 import { stepperStepStyles, stepperStyles } from './stepper.styles.js';
 
 export type StepperOrientation = 'horizontal' | 'vertical';
@@ -129,8 +129,6 @@ export class KStepper extends KernoElement {
   #sync(): void {
     const steps = this.#steps();
     const active = Math.max(0, Math.floor(this.active) || 0);
-    const checkSvg = getIcon('check') ?? '';
-    const loaderSvg = getIcon('loader') ?? '';
 
     this.#stepsEl.innerHTML = '';
 
@@ -158,11 +156,11 @@ export class KStepper extends KernoElement {
       iconBox.className = 'icon';
       iconBox.setAttribute('aria-hidden', 'true');
       if (step.loading && state === 'active') {
-        iconBox.innerHTML = `<svg class="spin" viewBox="0 0 16 16">${loaderSvg}</svg>`;
+        setIcon(iconBox, 'loader')?.classList.add('spin');
       } else if (state === 'completed') {
-        iconBox.innerHTML = `<svg viewBox="0 0 16 16">${checkSvg}</svg>`;
-      } else if (step.icon && getIcon(step.icon)) {
-        iconBox.innerHTML = `<svg viewBox="0 0 16 16">${getIcon(step.icon) ?? ''}</svg>`;
+        setIcon(iconBox, 'check');
+      } else if (step.icon && hasIcon(step.icon)) {
+        setIcon(iconBox, step.icon);
       } else {
         iconBox.textContent = String(idx + 1);
       }

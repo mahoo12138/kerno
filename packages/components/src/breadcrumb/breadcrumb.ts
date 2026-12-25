@@ -6,7 +6,7 @@ import {
   setLabels,
   type PropertyValues,
 } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { breadcrumbItemStyles, breadcrumbStyles } from './breadcrumb.styles.js';
 
 export interface BreadcrumbSelectDetail {
@@ -67,7 +67,7 @@ export class KBreadcrumbItem extends KernoElement {
     this.#ellipsisBtn = this.renderRoot.querySelector('.ellipsis') as HTMLButtonElement;
     this.#sepEllipsis = this.renderRoot.querySelector('.sep-ellipsis') as HTMLSpanElement;
 
-    this.#ellipsisBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('more-horizontal') ?? ''}</svg>`;
+    setIcon(this.#ellipsisBtn, 'more-horizontal');
 
     this.#link.addEventListener('click', (event) => {
       if (!this.href) {
@@ -114,11 +114,13 @@ export class KBreadcrumbItem extends KernoElement {
       else this.#link.removeAttribute('target');
     }
 
-    const sepMarkup = this.separatorText
-      ? this.#escapeHtml(this.separatorText)
-      : `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-right') ?? ''}</svg>`;
-
-    this.#sepMain.innerHTML = sepMarkup;
+    if (this.separatorText) {
+      this.#sepMain.textContent = this.separatorText;
+      this.#sepEllipsis.textContent = this.separatorText;
+    } else {
+      setIcon(this.#sepMain, 'chevron-right');
+      setIcon(this.#sepEllipsis, 'chevron-right');
+    }
     this.#sepMain.hidden = this.isLast;
 
     const showEllipsis = !this.isLast && this.collapsedAfter > 0;
@@ -126,7 +128,6 @@ export class KBreadcrumbItem extends KernoElement {
     this.#ellipsisBtn.title = showEllipsis
       ? this.#localize.term('hiddenItems', this.collapsedAfter)
       : '';
-    this.#sepEllipsis.innerHTML = sepMarkup;
     this.#sepEllipsis.hidden = !showEllipsis;
   }
 
@@ -136,10 +137,6 @@ export class KBreadcrumbItem extends KernoElement {
     if (this.#slot.parentElement !== targetParent) {
       targetParent.append(this.#slot);
     }
-  }
-
-  #escapeHtml(text: string): string {
-    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 }
 

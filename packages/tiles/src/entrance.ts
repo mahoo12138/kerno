@@ -1,4 +1,4 @@
-import { bezierAt, parseEasing, type CubicBezierTuple } from '@kerno/effects';
+import { bezierAt, parseEasing, type CubicBezierTuple } from '@kerno/effects/motion';
 
 export type EntranceVariant = 'desktop' | 'mobile';
 

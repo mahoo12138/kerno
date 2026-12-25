@@ -30,7 +30,7 @@ const EXPECTED_CUSTOM_ELEMENTS = [
   'k-chip',
   'k-chip-group',
   'k-range-slider',
-  // @kerno/components (41 modules)
+  // @kerno/components (37 foundational modules)
   'k-dialog',
   'k-popover',
   'k-tooltip',
@@ -51,9 +51,6 @@ const EXPECTED_CUSTOM_ELEMENTS = [
   'k-input-group',
   'k-scrollbar',
   'k-scroll-view',
-  'k-tile',
-  'k-tile-group',
-  'k-tile-bound',
   'k-alert',
   'k-toast',
   'k-toast-container',
@@ -84,16 +81,13 @@ const EXPECTED_CUSTOM_ELEMENTS = [
   'k-stepper-step',
   'k-timeline',
   'k-timeline-item',
-  'k-ring-progress',
   'k-color-picker',
   'k-color-input',
   'k-hover-card',
   'k-loading-overlay',
   'k-spoiler',
   'k-copy-button',
-  'k-bar-chart',
-  'k-distribution-bar',
-  'k-sparkline',
+  'k-sidebar',
 ] as const;
 
 describe('Kerno custom element registry parity', () => {

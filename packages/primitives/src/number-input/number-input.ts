@@ -9,7 +9,7 @@ import {
 } from '@kerno/core';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '../icon/registry.js';
+import { setIcon } from '../icon/registry.js';
 import { numberInputStyles } from './number-input.styles.js';
 
 export type NumberInputSize = 'sm' | 'md' | 'lg';
@@ -133,8 +133,8 @@ export class KNumberInput extends FormAssociatedElement {
     this.#decBtn = this.renderRoot.querySelector('.dec-btn') as HTMLButtonElement;
     this.#incBtn = this.renderRoot.querySelector('.inc-btn') as HTMLButtonElement;
 
-    this.#decBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('minus') ?? ''}</svg>`;
-    this.#incBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('plus') ?? ''}</svg>`;
+    setIcon(this.#decBtn, 'minus');
+    setIcon(this.#incBtn, 'plus');
 
     for (const slot of this.renderRoot.querySelectorAll<HTMLSlotElement>('slot[name]')) {
       const sync = (): void => {

@@ -1,6 +1,10 @@
-import { isServer, type ReactiveController, type ReactiveControllerHost } from '@kerno/core';
+import {
+  isServer,
+  prefersReducedMotion,
+  type ReactiveController,
+  type ReactiveControllerHost,
+} from '@kerno/core';
 import { tokenName } from '@kerno/tokens';
-import { prefersReducedMotion } from '../motion/index.js';
 import type { SurfaceLayer, SurfaceRenderState } from '../surface/layers.js';
 import { cancelFrame, scheduleFrame } from '../surface/scheduler.js';
 
@@ -296,6 +300,7 @@ export class RevealController implements ReactiveController {
   #press: PressTimeline | null = null;
   #cachedParams: RevealParams | null = null;
   #hostListening = false;
+  #windowListening = false;
 
   constructor(
     host: ReactiveControllerHost & HTMLElement,
@@ -379,6 +384,7 @@ export class RevealController implements ReactiveController {
 
   /** Releases an active press, accelerating the remaining ripple or clearing on touch/cancel. */
   releasePress(x?: number, y?: number, pointerType = 'mouse'): void {
+    this.#detachWindowRelease();
     if (!this.#press || !this.#press.pressed || this.#press.released) return;
     if (pointerType === 'mouse' || pointerType === 'keyboard' || pointerType === 'api') {
       this.#press.released = true;
@@ -571,20 +577,39 @@ export class RevealController implements ReactiveController {
       };
     }
     this.triggerPress(x, y);
+    if (this.#press) {
+      this.#attachWindowRelease();
+    }
   };
 
   #onHostPointerUp = (event: PointerEvent): void => {
+    this.#detachWindowRelease();
     if (!this.#press || !this.#press.pressed || this.#press.released) return;
     const rect = this.#boundsEl().getBoundingClientRect();
     this.releasePress(event.clientX - rect.left, event.clientY - rect.top, event.pointerType);
   };
 
   #onHostPointerCancel = (): void => {
+    this.#detachWindowRelease();
     if (this.#press) {
       this.#press = null;
       this.#onInvalidate();
     }
   };
+
+  #attachWindowRelease(): void {
+    if (isServer || this.#windowListening) return;
+    this.#windowListening = true;
+    window.addEventListener('pointerup', this.#onHostPointerUp, { passive: true });
+    window.addEventListener('pointercancel', this.#onHostPointerCancel, { passive: true });
+  }
+
+  #detachWindowRelease(): void {
+    if (!this.#windowListening) return;
+    this.#windowListening = false;
+    window.removeEventListener('pointerup', this.#onHostPointerUp);
+    window.removeEventListener('pointercancel', this.#onHostPointerCancel);
+  }
 
   #getParams(): RevealParams {
     if (!this.#cachedParams) {
@@ -599,8 +624,6 @@ export class RevealController implements ReactiveController {
       if (!this.#hostListening && !isServer) {
         this.#hostListening = true;
         this.host.addEventListener('pointerdown', this.#onHostPointerDown, { passive: true });
-        window.addEventListener('pointerup', this.#onHostPointerUp, { passive: true });
-        window.addEventListener('pointercancel', this.#onHostPointerCancel, { passive: true });
       }
     } else {
       unregisterReveal(this);
@@ -609,10 +632,9 @@ export class RevealController implements ReactiveController {
   }
 
   #removeHostListeners(): void {
+    this.#detachWindowRelease();
     if (!this.#hostListening) return;
     this.#hostListening = false;
     this.host.removeEventListener('pointerdown', this.#onHostPointerDown);
-    window.removeEventListener('pointerup', this.#onHostPointerUp);
-    window.removeEventListener('pointercancel', this.#onHostPointerCancel);
   }
 }

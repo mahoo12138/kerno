@@ -1,0 +1,99 @@
+{
+  "name": "@kerno/charts",
+  "version": "0.6.0",
+  "description": "Kerno zero-dependency SVG data visualization components: Bar Chart, Distribution Bar, Ring Progress, and Sparkline.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahoo12138/kerno.git",
+    "directory": "packages/charts"
+  },
+  "homepage": "https://github.com/mahoo12138/kerno#readme",
+  "bugs": {
+    "url": "https://github.com/mahoo12138/kerno/issues"
+  },
+  "keywords": [
+    "kerno",
+    "web-components",
+    "charts",
+    "svg",
+    "sparkline",
+    "data-visualization"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/define.js",
+    "./dist/**/define.js",
+    "./src/define.ts",
+    "./src/**/define.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "source": "./src/define.ts",
+      "default": "./dist/define.js"
+    },
+    "./bar-chart": {
+      "types": "./dist/bar-chart/index.d.ts",
+      "source": "./src/bar-chart/index.ts",
+      "default": "./dist/bar-chart/index.js"
+    },
+    "./bar-chart/define": {
+      "types": "./dist/bar-chart/define.d.ts",
+      "source": "./src/bar-chart/define.ts",
+      "default": "./dist/bar-chart/define.js"
+    },
+    "./distribution-bar": {
+      "types": "./dist/distribution-bar/index.d.ts",
+      "source": "./src/distribution-bar/index.ts",
+      "default": "./dist/distribution-bar/index.js"
+    },
+    "./distribution-bar/define": {
+      "types": "./dist/distribution-bar/define.d.ts",
+      "source": "./src/distribution-bar/define.ts",
+      "default": "./dist/distribution-bar/define.js"
+    },
+    "./ring-progress": {
+      "types": "./dist/ring-progress/index.d.ts",
+      "source": "./src/ring-progress/index.ts",
+      "default": "./dist/ring-progress/index.js"
+    },
+    "./ring-progress/define": {
+      "types": "./dist/ring-progress/define.d.ts",
+      "source": "./src/ring-progress/define.ts",
+      "default": "./dist/ring-progress/define.js"
+    },
+    "./sparkline": {
+      "types": "./dist/sparkline/index.d.ts",
+      "source": "./src/sparkline/index.ts",
+      "default": "./dist/sparkline/index.js"
+    },
+    "./sparkline/define": {
+      "types": "./dist/sparkline/define.d.ts",
+      "source": "./src/sparkline/define.ts",
+      "default": "./dist/sparkline/define.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build": "tsc -b && node ../../scripts/build-package.mjs"
+  },
+  "dependencies": {
+    "@kerno/core": "workspace:^",
+    "@kerno/tokens": "workspace:^"
+  }
+}

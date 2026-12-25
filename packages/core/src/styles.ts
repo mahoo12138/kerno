@@ -20,10 +20,7 @@ export class KernoCSS {
   /** Lazily constructed sheet; `undefined` where constructable sheets are unsupported. */
   get styleSheet(): CSSStyleSheet | undefined {
     if (!supportsAdoptedStyleSheets) return undefined;
-    if (!this.#sheet) {
-      this.#sheet = new CSSStyleSheet();
-      this.#sheet.replaceSync(this.cssText);
-    }
+    if (!this.#sheet) (this.#sheet = new CSSStyleSheet()).replaceSync(this.cssText);
     return this.#sheet;
   }
 
@@ -42,11 +39,7 @@ export type CSSValue = KernoCSS | string | number;
  * composition, never for user input.
  */
 export function css(strings: TemplateStringsArray, ...values: CSSValue[]): KernoCSS {
-  let text = strings[0] ?? '';
-  values.forEach((value, i) => {
-    text += String(value) + (strings[i + 1] ?? '');
-  });
-  return new KernoCSS(text);
+  return new KernoCSS(String.raw({ raw: strings }, ...values));
 }
 
 /** Wraps an arbitrary string as CSS. The caller is responsible for its safety. */
@@ -57,10 +50,25 @@ export type CSSInput = KernoCSS | CSSStyleSheet | readonly CSSInput[];
 export type ExtraCSSInput = CSSInput;
 
 export function flattenStyles(styles: CSSInput | null | undefined): (KernoCSS | CSSStyleSheet)[] {
-  if (!styles) return [];
-  return Array.isArray(styles)
-    ? (styles as CSSInput[]).flatMap(flattenStyles)
-    : [styles as KernoCSS | CSSStyleSheet];
+  return !styles
+    ? []
+    : Array.isArray(styles)
+      ? (styles as CSSInput[]).flatMap(flattenStyles)
+      : [styles as KernoCSS | CSSStyleSheet];
+}
+
+const resolvedSheetsCache = new WeakMap<object, readonly CSSStyleSheet[]>();
+
+function resolveStyleSheets(styles: CSSInput | null | undefined): readonly CSSStyleSheet[] {
+  if (!styles || !supportsAdoptedStyleSheets) return [];
+  let sheets = resolvedSheetsCache.get(styles as object);
+  if (!sheets) {
+    sheets = flattenStyles(styles)
+      .map((s) => (s instanceof KernoCSS ? s.styleSheet : s))
+      .filter((s): s is CSSStyleSheet => s !== undefined);
+    resolvedSheetsCache.set(styles as object, sheets);
+  }
+  return sheets;
 }
 
 /** Applies styles to a shadow root, falling back to `<style>` elements. */
@@ -69,15 +77,13 @@ export function adoptStyles(
   styles: CSSInput | null | undefined,
   extra = false,
 ): void {
-  const list = flattenStyles(styles);
-  if (list.length === 0) return;
+  if (!styles) return;
   if (supportsAdoptedStyleSheets) {
-    const sheets = list
-      .map((s) => (s instanceof KernoCSS ? s.styleSheet : s))
-      .filter((s): s is CSSStyleSheet => s !== undefined);
-    root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
+    const sheets = resolveStyleSheets(styles);
+    if (sheets.length) root.adoptedStyleSheets = [...root.adoptedStyleSheets, ...sheets];
     return;
   }
+  const list = flattenStyles(styles);
   for (const s of list) {
     if (s instanceof KernoCSS) {
       const style = document.createElement('style');
@@ -95,10 +101,12 @@ export function setExtraStyles(
   extraStyles: ExtraCSSInput | null | undefined,
 ): void {
   if (supportsAdoptedStyleSheets) {
-    root.adoptedStyleSheets = [];
-    adoptStyles(root, baseStyles);
-  } else {
-    root.querySelectorAll('style[data-k-extra]').forEach((el) => el.remove());
+    root.adoptedStyleSheets = [
+      ...resolveStyleSheets(baseStyles),
+      ...resolveStyleSheets(extraStyles),
+    ];
+    return;
   }
+  root.querySelectorAll('style[data-k-extra]').forEach((el) => el.remove());
   adoptStyles(root, extraStyles, true);
 }

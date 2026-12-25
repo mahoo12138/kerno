@@ -88,7 +88,7 @@ export class KSurface extends KernoElement {
   readonly surface = new SurfaceController(this);
   readonly revealController = new RevealController(
     this,
-    () => this.surface.invalidate(),
+    () => this.surface.invalidate(false),
     () => this.surface.isVisible,
   );
   readonly pressureController = new PressureController(this);

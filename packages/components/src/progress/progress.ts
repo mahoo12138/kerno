@@ -46,9 +46,10 @@ export class KProgress extends KernoElement {
 
     if (this.indeterminate) {
       this.#track.removeAttribute('aria-valuenow');
+      this.#bar.style.transform = '';
     } else {
       this.#track.setAttribute('aria-valuenow', String(clamped));
-      this.#bar.style.width = `${this.percentage}%`;
+      this.#bar.style.transform = `translate3d(${this.percentage - 100}%, 0, 0)`;
     }
   }
 }

@@ -1,6 +1,11 @@
-import { KernoElement, css, define, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import '@kerno/primitives/badge/define';
+import {
+  KernoElement,
+  LocalizeController,
+  css,
+  define,
+  prop,
+  type PropertyValues,
+} from '@kerno/core';
 import { token } from '@kerno/tokens';
 
 const changelogItemStyles = css`
@@ -132,6 +137,8 @@ export class KChangelogItem extends KernoElement {
     </div>
   `;
 
+  readonly #localize = new LocalizeController(this);
+
   @prop({ reflect: true }) accessor version = '';
   @prop({ reflect: true }) accessor date = '';
   @prop({ reflect: true }) override accessor title = '';
@@ -168,7 +175,11 @@ export class KChangelogItem extends KernoElement {
     this.#titleEl.textContent = this.title;
 
     this.#toggleBtn.hidden = !this.collapsible;
-    this.#toggleBtn.textContent = this.collapsed ? '展开详情 ▾' : '收起 ▲';
+    this.#toggleBtn.setAttribute('aria-expanded', this.collapsed ? 'false' : 'true');
+    const toggleLabel = this.collapsed
+      ? this.#localize.term('showMore')
+      : this.#localize.term('showLess');
+    this.#toggleBtn.textContent = `${toggleLabel} ${this.collapsed ? '▾' : '▴'}`;
     this.#bodyEl.hidden = this.collapsible && this.collapsed;
   }
 }

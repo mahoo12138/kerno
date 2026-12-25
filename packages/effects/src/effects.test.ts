@@ -434,6 +434,13 @@ describe('Reveal Highlight & Pressure', () => {
     el.revealController.setPointerPosition(null);
     flushFrames();
     expect(el.revealController.point).toBeNull();
+
+    // Pointer-only frames reuse cached scene geometry/styles with zero getComputedStyle calls.
+    const gcsSpy = vi.spyOn(window, 'getComputedStyle');
+    el.revealController.setPointerPosition({ x: 55, y: 25 });
+    flushFrames();
+    expect(gcsSpy).not.toHaveBeenCalled();
+    gcsSpy.mockRestore();
   });
 
   it('matches WinUI / Axiom press timeline (2000ms linear, 7x release acceleration, 3-stop gradient)', () => {

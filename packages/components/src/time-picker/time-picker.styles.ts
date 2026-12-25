@@ -1,5 +1,6 @@
-import { css } from '@kerno/core';
+import { css, type CSSInput } from '@kerno/core';
 import { token } from '@kerno/tokens';
+import { floatingPanelStyles, shapeStrokeStyles } from '../_shared/styles.js';
 
 /**
  * Public customization surface for `<k-time-picker>`:
@@ -10,395 +11,336 @@ import { token } from '@kerno/tokens';
  * --k-time-picker-border-color
  * --k-time-picker-border-color-focus
  */
-export const timePickerStyles = css`
-  :host {
-    --_height: ${token('control.height.md')};
-    --_padding-x: ${token('control.paddingX.md')};
-    --_font-size: ${token('font.size.sm')};
-    --_radius: ${token('shape.radius.control')};
-    --_border: var(--k-time-picker-border-color, ${token('color.stroke.control')});
+export const timePickerStyles: CSSInput = [
+  floatingPanelStyles,
+  css`
+    :host {
+      --_height: ${token('control.height.md')};
+      --_padding-x: ${token('control.paddingX.md')};
+      --_font-size: ${token('font.size.sm')};
+      --_radius: ${token('shape.radius.control')};
+      --_border: var(--k-time-picker-border-color, ${token('color.stroke.control')});
 
-    display: inline-flex;
-    vertical-align: middle;
-    min-width: min(170px, 100%);
-    max-width: 100%;
-    font-family: ${token('font.family.sans')};
-  }
-
-  :host([hidden]) {
-    display: none;
-  }
-
-  :host([shape='chamfer']),
-  :host([shape='scallop']),
-  :host([shape='notch']) {
-    --_radius: ${token('shape.radius.parametric')};
-  }
-
-  :host([size='sm']) {
-    --_height: ${token('control.height.sm')};
-    --_padding-x: ${token('control.paddingX.sm')};
-    --_font-size: ${token('font.size.xs')};
-  }
-
-  :host([size='lg']) {
-    --_height: ${token('control.height.lg')};
-    --_padding-x: ${token('control.paddingX.lg')};
-    --_font-size: ${token('font.size.md')};
-  }
-
-  .trigger {
-    all: unset;
-    position: relative;
-    box-sizing: border-box;
-    display: inline-flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: ${token('spacing.sm')};
-    min-height: var(--k-time-picker-height, var(--_height));
-    padding-inline: var(--_padding-x);
-    border: 1px solid var(--_border);
-    border-radius: var(--k-time-picker-radius, var(--_radius));
-    background: var(--k-time-picker-bg, ${token('color.bg.layer')});
-    color: ${token('color.fg.default')};
-    font-size: var(--_font-size);
-    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
-    cursor: pointer;
-    user-select: none;
-    transition:
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  .trigger:hover:not(:disabled) {
-    --_border: var(
-      --k-time-picker-border-color,
-      color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
-    );
-  }
-
-  :host([open]) .trigger,
-  .trigger:focus-visible {
-    --_border: var(--k-time-picker-border-color-focus, ${token('color.accent.default')});
-    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
-    outline: none;
-  }
-
-  :host([data-user-invalid]) .trigger {
-    --_border: ${token('color.status.danger.solid')};
-    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
-  }
-
-  .trigger:disabled {
-    cursor: default;
-    background: ${token('color.control.disabled')};
-    color: ${token('color.fg.disabled')};
-    box-shadow: none;
-    --_border: ${token('color.stroke.default')};
-  }
-
-  .shape-stroke {
-    position: absolute;
-    inset: -1px;
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    pointer-events: none;
-    overflow: visible;
-    fill: none;
-    stroke: var(--_border);
-    stroke-width: 1.5px;
-    transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  :host([shape='chamfer']) .trigger,
-  :host([shape='scallop']) .trigger,
-  :host([shape='notch']) .trigger {
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  .display {
-    position: relative;
-    z-index: 2;
-    flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-family: ${token('font.family.mono')};
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .display.placeholder {
-    font-family: ${token('font.family.sans')};
-    color: ${token('color.fg.tertiary')};
-  }
-
-  .trailing {
-    position: relative;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    flex-shrink: 0;
-  }
-
-  .clear-btn {
-    all: unset;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: ${token('shape.radius.control')};
-    color: ${token('color.fg.secondary')};
-    cursor: pointer;
-    transition:
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  .clear-btn[hidden] {
-    display: none;
-  }
-
-  .clear-btn:hover {
-    background: ${token('color.subtle.hover')};
-    color: ${token('color.fg.default')};
-  }
-
-  .clock-icon {
-    display: inline-flex;
-    width: 14px;
-    height: 14px;
-    color: ${token('color.fg.secondary')};
-    transition: color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  :host([open]) .clock-icon {
-    color: ${token('color.accent.text')};
-  }
-
-  .clear-btn svg,
-  .clock-icon svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  :host(:not([open])) .panel:not(.closing) {
-    display: none;
-  }
-
-  .panel {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    box-sizing: border-box;
-    z-index: ${token('zIndex.popover')};
-    border-radius: ${token('shape.radius.overlay')};
-    border: 1px solid ${token('color.stroke.control')};
-    background: ${token('color.bg.layer')};
-    color: ${token('color.fg.default')};
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      ${token('elevation.4')};
-    font-family: ${token('font.family.sans')};
-    user-select: none;
-  }
-
-  .panel.closing {
-    pointer-events: none;
-  }
-
-  :host([acrylic]) .panel {
-    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
-    backdrop-filter: blur(${token('surface.acrylic.blur')})
-      saturate(${token('surface.acrylic.saturation')});
-    -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
-      saturate(${token('surface.acrylic.saturation')});
-    border-color: ${token('surface.acrylic.border')};
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    :host([acrylic]) .panel {
-      background: ${token('color.bg.layer')};
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-color: ${token('color.stroke.control')};
+      display: inline-flex;
+      vertical-align: middle;
+      min-width: min(170px, 100%);
+      max-width: 100%;
+      font-family: ${token('font.family.sans')};
     }
-  }
 
-  .columns {
-    display: flex;
-    align-items: stretch;
-  }
+    :host([size='sm']) {
+      --_height: ${token('control.height.sm')};
+      --_padding-x: ${token('control.paddingX.sm')};
+      --_font-size: ${token('font.size.xs')};
+    }
 
-  .col-wrap {
-    display: flex;
-    flex-direction: column;
-    min-width: 64px;
-  }
+    :host([size='lg']) {
+      --_height: ${token('control.height.lg')};
+      --_padding-x: ${token('control.paddingX.lg')};
+      --_font-size: ${token('font.size.md')};
+    }
 
-  .col-wrap + .col-wrap {
-    border-inline-start: 1px solid ${token('color.stroke.subtle')};
-  }
+    .trigger {
+      all: unset;
+      position: relative;
+      box-sizing: border-box;
+      display: inline-flex;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: ${token('spacing.sm')};
+      min-height: var(--k-time-picker-height, var(--_height));
+      padding-inline: var(--_padding-x);
+      border: 1px solid var(--_border);
+      border-radius: var(--k-time-picker-radius, var(--_radius));
+      background: var(--k-time-picker-bg, ${token('color.bg.layer')});
+      color: ${token('color.fg.default')};
+      font-size: var(--_font-size);
+      box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
+      cursor: pointer;
+      user-select: none;
+      transition:
+        background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    }
 
-  .col-head {
-    padding: 6px 8px;
-    text-align: center;
-    font-size: ${token('font.size.3xs')};
-    font-weight: ${token('font.weight.semibold')};
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: ${token('color.fg.tertiary')};
-    border-bottom: 1px solid ${token('color.stroke.subtle')};
-  }
+    .trigger:hover:not(:disabled) {
+      --_border: var(
+        --k-time-picker-border-color,
+        color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
+      );
+    }
 
-  .col {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    height: 210px;
-    overflow-y: auto;
-    padding: 5px;
-    scrollbar-width: thin;
-  }
+    :host([open]) .trigger,
+    .trigger:focus-visible {
+      --_border: var(--k-time-picker-border-color-focus, ${token('color.accent.default')});
+      box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
+      outline: none;
+    }
 
-  .cell {
-    all: unset;
-    position: relative;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 30px;
-    padding: 4px 10px;
-    border: 1px solid transparent;
-    border-radius: ${token('shape.radius.control')};
-    overflow: hidden;
-    font-family: ${token('font.family.mono')};
-    font-size: ${token('font.size.xs')};
-    font-variant-numeric: tabular-nums;
-    color: ${token('color.fg.default')};
-    cursor: pointer;
-    flex-shrink: 0;
-    will-change: transform;
-    transition:
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
+    :host([data-user-invalid]) .trigger {
+      --_border: ${token('color.status.danger.solid')};
+      box-shadow: 0 0 0 3px
+        color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
+    }
 
-  .cell:hover:not(:disabled) {
-    background: ${token('color.subtle.hover')};
-  }
+    .trigger:disabled {
+      cursor: default;
+      background: ${token('color.control.disabled')};
+      color: ${token('color.fg.disabled')};
+      box-shadow: none;
+      --_border: ${token('color.stroke.default')};
+    }
 
-  .cell[aria-selected='true'] {
-    background: ${token('color.accent.default')};
-    color: ${token('color.accent.fg')};
-    border-color: transparent;
-    font-weight: ${token('font.weight.semibold')};
-  }
+    .display {
+      position: relative;
+      z-index: 2;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: ${token('font.family.mono')};
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
 
-  .cell[aria-selected='true']:hover:not(:disabled) {
-    background: ${token('color.accent.hover')};
-  }
+    .display.placeholder {
+      font-family: ${token('font.family.sans')};
+      color: ${token('color.fg.tertiary')};
+    }
 
-  .cell[aria-selected='true']:active:not(:disabled) {
-    background: ${token('color.accent.active')};
-  }
+    .trailing {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
 
-  .cell:disabled {
-    cursor: default;
-    color: ${token('color.fg.disabled')};
-    background: transparent;
-    border-color: transparent;
-  }
+    .clear-btn {
+      all: unset;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: ${token('shape.radius.control')};
+      color: ${token('color.fg.secondary')};
+      cursor: pointer;
+      transition:
+        background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    }
 
-  .cell:focus-visible,
-  .footer-btn:focus-visible {
-    outline: ${token('focus.ringWidth')} solid ${token('color.stroke.focusOuter')};
-    outline-offset: 1px;
-  }
+    .clear-btn[hidden] {
+      display: none;
+    }
 
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    border-top: 1px solid ${token('color.stroke.subtle')};
-  }
+    .clear-btn:hover {
+      background: ${token('color.subtle.hover')};
+      color: ${token('color.fg.default')};
+    }
 
-  .footer-btn {
-    all: unset;
-    position: relative;
-    box-sizing: border-box;
-    padding: 4px 10px;
-    border-radius: ${token('shape.radius.control')};
-    overflow: hidden;
-    font-size: ${token('font.size.xs')};
-    font-weight: ${token('font.weight.medium')};
-    color: ${token('color.accent.text')};
-    cursor: pointer;
-    will-change: transform;
-    transition:
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
+    .clock-icon {
+      display: inline-flex;
+      width: 14px;
+      height: 14px;
+      color: ${token('color.fg.secondary')};
+      transition: color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    }
 
-  .footer-btn:hover {
-    background: color-mix(in srgb, ${token('color.accent.default')} 14%, transparent);
-  }
+    :host([open]) .clock-icon {
+      color: ${token('color.accent.text')};
+    }
 
-  .footer-btn.primary {
-    background: ${token('color.accent.default')};
-    color: ${token('color.accent.fg')};
-    border: 1px solid transparent;
-  }
+    .clear-btn svg,
+    .clock-icon svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
 
-  .footer-btn.primary:hover {
-    background: ${token('color.accent.hover')};
-  }
+    :host(:not([open])) .panel:not(.closing) {
+      display: none;
+    }
 
-  .cell[data-pressing]:not(:disabled),
-  .footer-btn[data-pressing]:not(:disabled) {
-    transition-duration: 70ms;
-    transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  }
+    .panel {
+      z-index: ${token('zIndex.popover')};
+      user-select: none;
+    }
 
-  .cell::after,
-  .footer-btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(
-      56px circle at var(--_kx, 50%) var(--_ky, 50%),
-      color-mix(in srgb, ${token('color.accent.default')} 16%, transparent),
-      transparent 72%
-    );
-    transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
+    .columns {
+      display: flex;
+      align-items: stretch;
+    }
 
-  .cell[aria-selected='true']::after,
-  .footer-btn.primary::after {
-    background: radial-gradient(
-      56px circle at var(--_kx, 50%) var(--_ky, 50%),
-      rgba(255, 255, 255, 0.22),
-      transparent 72%
-    );
-  }
+    .col-wrap {
+      display: flex;
+      flex-direction: column;
+      min-width: 64px;
+    }
 
-  .cell[data-hovering]:not(:disabled)::after,
-  .footer-btn[data-hovering]:not(:disabled)::after {
-    opacity: 1;
-  }
-`;
+    .col-wrap + .col-wrap {
+      border-inline-start: 1px solid ${token('color.stroke.subtle')};
+    }
+
+    .col-head {
+      padding: 6px 8px;
+      text-align: center;
+      font-size: ${token('font.size.3xs')};
+      font-weight: ${token('font.weight.semibold')};
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: ${token('color.fg.tertiary')};
+      border-bottom: 1px solid ${token('color.stroke.subtle')};
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      height: 210px;
+      overflow-y: auto;
+      padding: 5px;
+      scrollbar-width: thin;
+    }
+
+    .cell {
+      all: unset;
+      position: relative;
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 30px;
+      padding: 4px 10px;
+      border: 1px solid transparent;
+      border-radius: ${token('shape.radius.control')};
+      overflow: hidden;
+      font-family: ${token('font.family.mono')};
+      font-size: ${token('font.size.xs')};
+      font-variant-numeric: tabular-nums;
+      color: ${token('color.fg.default')};
+      cursor: pointer;
+      flex-shrink: 0;
+      will-change: transform;
+      transition:
+        background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cell:hover:not(:disabled) {
+      background: ${token('color.subtle.hover')};
+    }
+
+    .cell[aria-selected='true'] {
+      background: ${token('color.accent.default')};
+      color: ${token('color.accent.fg')};
+      border-color: transparent;
+      font-weight: ${token('font.weight.semibold')};
+    }
+
+    .cell[aria-selected='true']:hover:not(:disabled) {
+      background: ${token('color.accent.hover')};
+    }
+
+    .cell[aria-selected='true']:active:not(:disabled) {
+      background: ${token('color.accent.active')};
+    }
+
+    .cell:disabled {
+      cursor: default;
+      color: ${token('color.fg.disabled')};
+      background: transparent;
+      border-color: transparent;
+    }
+
+    .cell:focus-visible,
+    .footer-btn:focus-visible {
+      outline: ${token('focus.ringWidth')} solid ${token('color.stroke.focusOuter')};
+      outline-offset: 1px;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-top: 1px solid ${token('color.stroke.subtle')};
+    }
+
+    .footer-btn {
+      all: unset;
+      position: relative;
+      box-sizing: border-box;
+      padding: 4px 10px;
+      border-radius: ${token('shape.radius.control')};
+      overflow: hidden;
+      font-size: ${token('font.size.xs')};
+      font-weight: ${token('font.weight.medium')};
+      color: ${token('color.accent.text')};
+      cursor: pointer;
+      will-change: transform;
+      transition:
+        background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .footer-btn:hover {
+      background: color-mix(in srgb, ${token('color.accent.default')} 14%, transparent);
+    }
+
+    .footer-btn.primary {
+      background: ${token('color.accent.default')};
+      color: ${token('color.accent.fg')};
+      border: 1px solid transparent;
+    }
+
+    .footer-btn.primary:hover {
+      background: ${token('color.accent.hover')};
+    }
+
+    .cell[data-pressing]:not(:disabled),
+    .footer-btn[data-pressing]:not(:disabled) {
+      transition-duration: 70ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    .cell::after,
+    .footer-btn::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        56px circle at var(--_kx, 50%) var(--_ky, 50%),
+        color-mix(in srgb, ${token('color.accent.default')} 16%, transparent),
+        transparent 72%
+      );
+      transition: opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    }
+
+    .cell[aria-selected='true']::after,
+    .footer-btn.primary::after {
+      background: radial-gradient(
+        56px circle at var(--_kx, 50%) var(--_ky, 50%),
+        rgba(255, 255, 255, 0.22),
+        transparent 72%
+      );
+    }
+
+    .cell[data-hovering]:not(:disabled)::after,
+    .footer-btn[data-hovering]:not(:disabled)::after {
+      opacity: 1;
+    }
+  `,
+  shapeStrokeStyles,
+];

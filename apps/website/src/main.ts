@@ -3,6 +3,8 @@ import '@kerno/tokens/base.css';
 import '@kerno/effects/define';
 import '@kerno/primitives/define';
 import '@kerno/components/define';
+import '@kerno/tiles/define';
+import '@kerno/charts/define';
 import '@kerno/business-marketing/define';
 import '@kerno/business-health/define';
 
@@ -801,11 +803,13 @@ const restore = applyTheme(${c.brand}Theme, document.querySelector('#workspace-p
         });
       });
 
-      root.querySelector<KSegmentedControl>('#color-base-seg')?.addEventListener('k-change', (e) => {
-        state.colorLab.base =
-          ((e.currentTarget as KSegmentedControl).value as 'light' | 'dark') || 'dark';
-        renderPage(false);
-      });
+      root
+        .querySelector<KSegmentedControl>('#color-base-seg')
+        ?.addEventListener('k-change', (e) => {
+          state.colorLab.base =
+            ((e.currentTarget as KSegmentedControl).value as 'light' | 'dark') || 'dark';
+          renderPage(false);
+        });
 
       root.querySelector<KSwitch>('#color-css-sw')?.addEventListener('change', (e) => {
         state.colorLab.showCss = (e.currentTarget as KSwitch).checked;
@@ -830,20 +834,56 @@ function renderElevationPage(): PageOutput {
   const levels: Array<{ lv: ElevationLevel; title: string; use: string; zToken: string }> = [
     { lv: 0, title: 'Level 0 · Flush', use: '底布与嵌入式区域', zToken: '--k-z-index-base (0)' },
     { lv: 1, title: 'Level 1 · Subtle', use: '静态卡片与信息面板', zToken: '--k-z-index-base (0)' },
-    { lv: 2, title: 'Level 2 · Rest', use: '可交互卡片与导航浮块', zToken: '--k-z-index-sticky (1100)' },
-    { lv: 3, title: 'Level 3 · Flyout', use: 'Dropdown / Popover / Tooltip', zToken: '--k-z-index-dropdown (1000)' },
-    { lv: 4, title: 'Level 4 · Overlay', use: 'Drawer 与 Command 面板', zToken: '--k-z-index-overlay (1200)' },
-    { lv: 5, title: 'Level 5 · Modal', use: 'Dialog 模态对话框', zToken: '--k-z-index-modal (1300)' },
+    {
+      lv: 2,
+      title: 'Level 2 · Rest',
+      use: '可交互卡片与导航浮块',
+      zToken: '--k-z-index-sticky (1100)',
+    },
+    {
+      lv: 3,
+      title: 'Level 3 · Flyout',
+      use: 'Dropdown / Popover / Tooltip',
+      zToken: '--k-z-index-dropdown (1000)',
+    },
+    {
+      lv: 4,
+      title: 'Level 4 · Overlay',
+      use: 'Drawer 与 Command 面板',
+      zToken: '--k-z-index-overlay (1200)',
+    },
+    {
+      lv: 5,
+      title: 'Level 5 · Modal',
+      use: 'Dialog 模态对话框',
+      zToken: '--k-z-index-modal (1300)',
+    },
   ];
 
   const zStack = [
     { token: '--k-z-index-tooltip', val: '1600', role: '轻量悬停提示（<k-tooltip>）' },
     { token: '--k-z-index-toast', val: '1500', role: 'Top Layer 通知栈（<k-toast>）' },
-    { token: '--k-z-index-popover', val: '1400', role: '气泡浮层与悬浮预览卡（<k-popover> / <k-hover-card>）' },
-    { token: '--k-z-index-modal', val: '1300', role: '模态对话框与命令面板（<k-dialog> / <k-command>）' },
-    { token: '--k-z-index-overlay', val: '1200', role: '侧边抽屉与遮罩层（<k-drawer> / <k-loading-overlay>）' },
+    {
+      token: '--k-z-index-popover',
+      val: '1400',
+      role: '气泡浮层与悬浮预览卡（<k-popover> / <k-hover-card>）',
+    },
+    {
+      token: '--k-z-index-modal',
+      val: '1300',
+      role: '模态对话框与命令面板（<k-dialog> / <k-command>）',
+    },
+    {
+      token: '--k-z-index-overlay',
+      val: '1200',
+      role: '侧边抽屉与遮罩层（<k-drawer> / <k-loading-overlay>）',
+    },
     { token: '--k-z-index-sticky', val: '1100', role: '吸顶顶栏、侧栏与表头' },
-    { token: '--k-z-index-dropdown', val: '1000', role: '下拉菜单与选择器浮层（<k-dropdown> / <k-select>）' },
+    {
+      token: '--k-z-index-dropdown',
+      val: '1000',
+      role: '下拉菜单与选择器浮层（<k-dropdown> / <k-select>）',
+    },
   ];
 
   const elevTokens = KERNO_TOKENS.filter((t) => t.category === 'Elevation');
@@ -975,11 +1015,13 @@ const layers = resolveShadowLayers(el, 4); // [{ offsetX, offsetY, blur, color }
       </article>
     `,
     mount: (root) => {
-      root.querySelector<KSegmentedControl>('#elev-shape-seg')?.addEventListener('k-change', (e) => {
-        state.elevationShape =
-          ((e.currentTarget as KSegmentedControl).value as CornerKind) || 'chamfer';
-        renderPage(false);
-      });
+      root
+        .querySelector<KSegmentedControl>('#elev-shape-seg')
+        ?.addEventListener('k-change', (e) => {
+          state.elevationShape =
+            ((e.currentTarget as KSegmentedControl).value as CornerKind) || 'chamfer';
+          renderPage(false);
+        });
       root.querySelector<KSwitch>('#elev-acrylic-sw')?.addEventListener('change', (e) => {
         state.elevationAcrylic = (e.currentTarget as KSwitch).checked;
         renderPage(false);
@@ -1015,10 +1057,30 @@ function renderShapesPage(): PageOutput {
   const code = buildCode(radiusAttr);
 
   const shapeFamilies: Array<{ kind: CornerKind; title: string; desc: string; rad: string }> = [
-    { kind: 'rounded', title: 'Rounded', desc: '经典圆弧过渡，适合高频通用卡片与柔和容器。', rad: '14' },
-    { kind: 'chamfer', title: 'Chamfer', desc: '45° 直线切角，Kerno 标志性建筑感几何语汇。', rad: '14' },
-    { kind: 'scallop', title: 'Scallop', desc: '内凹反向圆弧，适合票券、徽章与装饰性面板。', rad: '14' },
-    { kind: 'notch', title: 'Notch', desc: '90° 阶梯内切缺口，呈现硬朗的工业与数据终端气质。', rad: '12' },
+    {
+      kind: 'rounded',
+      title: 'Rounded',
+      desc: '经典圆弧过渡，适合高频通用卡片与柔和容器。',
+      rad: '14',
+    },
+    {
+      kind: 'chamfer',
+      title: 'Chamfer',
+      desc: '45° 直线切角，Kerno 标志性建筑感几何语汇。',
+      rad: '14',
+    },
+    {
+      kind: 'scallop',
+      title: 'Scallop',
+      desc: '内凹反向圆弧，适合票券、徽章与装饰性面板。',
+      rad: '14',
+    },
+    {
+      kind: 'notch',
+      title: 'Notch',
+      desc: '90° 阶梯内切缺口，呈现硬朗的工业与数据终端气质。',
+      rad: '12',
+    },
   ];
 
   const quadPresets: Array<{ label: string; quad: [number, number, number, number] }> = [
@@ -1508,7 +1570,10 @@ k-surface::part(clip)     { /* 异形裁剪前景容器 */ }`;
       });
       root.querySelector<KSlider>('#acr-sat')?.addEventListener('input', (e) => {
         state.acrylicLab.saturation = (e.currentTarget as KSlider).value;
-        pane?.style.setProperty('--k-surface-acrylic-saturation', `${state.acrylicLab.saturation}%`);
+        pane?.style.setProperty(
+          '--k-surface-acrylic-saturation',
+          `${state.acrylicLab.saturation}%`,
+        );
         syncMeta();
       });
       root.querySelector<KSwitch>('#acr-reduced')?.addEventListener('change', (e) => {
@@ -1553,8 +1618,16 @@ function renderRevealPage(): PageOutput {
   const tactileOptions = [
     { id: 'opt-1', title: 'RevealController · HiDPI Canvas', meta: 'Shared document listener' },
     { id: 'opt-2', title: 'PressureController · Physical Tilt', meta: 'arcsin(depth / halfAxis)' },
-    { id: 'opt-3', title: 'attachDelegatedTactile() · List Item', meta: 'WAAPI ripple + keyboard Enter/Space' },
-    { id: 'opt-4', title: 'Forced-Colors & Reduced-Motion Guard', meta: 'Zero-config accessibility' },
+    {
+      id: 'opt-3',
+      title: 'attachDelegatedTactile() · List Item',
+      meta: 'WAAPI ripple + keyboard Enter/Space',
+    },
+    {
+      id: 'opt-4',
+      title: 'Forced-Colors & Reduced-Motion Guard',
+      meta: 'Zero-config accessibility',
+    },
   ];
 
   const apiSnippet = `<!-- 1. 声明式启用：HiDPI Canvas 三层光照 + 物理按压倾斜 -->
@@ -2370,7 +2443,10 @@ const y = bezierAt(WINDOWS_EASINGS['${m.curveId}'], 0.5);`;
           const to = raceDir === 1 ? travel : 0;
           animate(
             runner,
-            [{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${to}px, 0, 0)` }],
+            [
+              { transform: `translate3d(${from}px, 0, 0)` },
+              { transform: `translate3d(${to}px, 0, 0)` },
+            ],
             {
               id: 'race',
               duration: dur,

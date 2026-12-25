@@ -6,7 +6,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
-import { getIcon } from '../icon/registry.js';
+import { setIcon } from '../icon/registry.js';
 import { chipGroupStyles, chipStyles } from './chip.styles.js';
 
 export type ChipVariant = 'outline' | 'filled' | 'light';
@@ -108,7 +108,7 @@ export class KChip extends FormAssociatedElement {
   protected override setup(): void {
     this.#button = this.renderRoot.querySelector('.chip') as HTMLButtonElement;
     this.#checkEl = this.renderRoot.querySelector('.check') as HTMLSpanElement;
-    this.#checkEl.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('check') ?? ''}</svg>`;
+    setIcon(this.#checkEl, 'check');
     this.#cleanupTactile = attachTactileFeedback(this.#button, {
       maxTilt: 3.5,
       pressScale: 0.975,

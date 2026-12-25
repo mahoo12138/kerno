@@ -8,10 +8,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@kerno/charts": "workspace:^",
     "@kerno/components": "workspace:^",
     "@kerno/core": "workspace:^",
     "@kerno/effects": "workspace:^",
     "@kerno/primitives": "workspace:^",
+    "@kerno/tiles": "workspace:^",
     "@kerno/tokens": "workspace:^"
   }
 }

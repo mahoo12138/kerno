@@ -9,7 +9,6 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "useDefineForClassFields": true,
-    "importHelpers": true,
 
     "strict": true,
     "noUncheckedIndexedAccess": true,

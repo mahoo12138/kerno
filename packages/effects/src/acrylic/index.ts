@@ -93,6 +93,7 @@ export function resolveAcrylicParams(
 }
 
 const noiseTiles = new Map<number, HTMLCanvasElement>();
+let cachedNoisePattern: CanvasPattern | null | undefined;
 
 let backdropClipPathCache: boolean | null = null;
 
@@ -185,14 +186,14 @@ export function paintAcrylicCanvas(
   }
 
   if (params.noiseOpacity > 0) {
-    const tile = getNoiseTile();
-    if (tile) {
-      const pattern = ctx.createPattern(tile, 'repeat');
-      if (pattern) {
-        ctx.globalAlpha = params.noiseOpacity;
-        ctx.fillStyle = pattern;
-        ctx.fill(fillPath);
-      }
+    if (cachedNoisePattern === undefined) {
+      const tile = getNoiseTile();
+      cachedNoisePattern = tile ? ctx.createPattern(tile, 'repeat') : null;
+    }
+    if (cachedNoisePattern) {
+      ctx.globalAlpha = params.noiseOpacity;
+      ctx.fillStyle = cachedNoisePattern;
+      ctx.fill(fillPath);
     }
   }
   ctx.restore();

@@ -139,6 +139,24 @@ describe('KernoElement', () => {
     el.remove();
     expect(calls).toEqual(['connected', 'update', 'updated', 'disconnected']);
   });
+
+  it('does not pollute host DOM with empty-string default reflected attributes on mount', async () => {
+    const emptyTag = tag('empty-reflect');
+    class CleanHost extends KernoElement {
+      @prop({ reflect: true }) accessor name = '';
+      @prop({ reflect: true }) accessor variant = 'standard';
+    }
+    define(emptyTag, CleanHost);
+
+    const el = mount<CleanHost>(`<${emptyTag}></${emptyTag}>`);
+    await el.updateComplete;
+    expect(el.hasAttribute('name')).toBe(false);
+    expect(el.getAttribute('variant')).toBe('standard');
+
+    el.name = 'email';
+    await el.updateComplete;
+    expect(el.getAttribute('name')).toBe('email');
+  });
 });
 
 describe('define', () => {

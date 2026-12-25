@@ -10,7 +10,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { slideIn, slideOut, type MotionHandle } from '@kerno/effects/motion';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { toastContainerStyles, toastStyles } from './toast.styles.js';
 
 export type ToastVariant = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
@@ -154,7 +154,7 @@ export class KToast extends KernoElement {
     this.#closeBtn = this.renderRoot.querySelector('.close-btn') as HTMLButtonElement;
     this.#progressEl = this.renderRoot.querySelector('.progress') as HTMLDivElement;
 
-    this.#closeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(this.#closeBtn, 'close');
 
     this.#closeBtn.addEventListener('click', () => {
       void this.dismiss('close-button');
@@ -193,7 +193,7 @@ export class KToast extends KernoElement {
     this.#base.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
 
     const iconName = VARIANT_ICON[this.variant] ?? 'info';
-    this.#iconEl.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon(iconName) ?? ''}</svg>`;
+    setIcon(this.#iconEl, iconName);
 
     this.#titleEl.textContent = this.title;
     this.#closeBtn.hidden = !this.closable;

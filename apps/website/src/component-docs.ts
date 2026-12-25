@@ -1,13 +1,10 @@
+import type { KBarChart, KDistributionBar, KRingProgress, KSparkline } from '@kerno/charts';
 import {
   toast,
   type KAccordion,
-  type KBarChart,
   type KDataGrid,
   type KDialog,
-  type KDistributionBar,
   type KDrawer,
-  type KRingProgress,
-  type KSparkline,
   type KStepper,
   type KTable,
 } from '@kerno/components';
@@ -32,7 +29,14 @@ export interface ComponentDoc {
   name: string;
   tag: string;
   className: string;
-  pkg: '@kerno/effects' | '@kerno/primitives' | '@kerno/components';
+  pkg:
+    | '@kerno/effects'
+    | '@kerno/primitives'
+    | '@kerno/components'
+    | '@kerno/tiles'
+    | '@kerno/charts'
+    | '@kerno/business-marketing'
+    | '@kerno/business-health';
   formAssociated?: boolean;
   summary: string;
   guidance: string;
@@ -1046,7 +1050,7 @@ const DETAILED_DOCS: ComponentDoc[] = [
     name: 'Ring progress',
     tag: '<k-ring-progress>',
     className: 'KRingProgress',
-    pkg: '@kerno/components',
+    pkg: '@kerno/charts',
     summary: 'Ring progress 是零依赖多段 SVG 环形进度图，支持中心 KPI 插槽与分段悬停事件。',
     guidance: '适用于配额占比、存储分布或健康度仪表盘指标。',
     dos: ['在中心插槽放置简短 KPI 数字与单位。'],
@@ -1096,7 +1100,7 @@ const DETAILED_DOCS: ComponentDoc[] = [
     name: 'Bar chart',
     tag: '<k-bar-chart>',
     className: 'KBarChart',
-    pkg: '@kerno/components',
+    pkg: '@kerno/charts',
     summary: 'Bar chart 是零依赖 SVG 柱状/条形图组件，支持分组与堆叠多系列、图例交互和悬停提示框。',
     guidance: '无需引入第三方图表库即可在 Kerno 应用中呈现清晰的高对比度对比数据。',
     dos: ['多系列对比时启用图例交互，允许用户聚焦单一指标。'],
@@ -1267,7 +1271,14 @@ interface CompactSpec {
   name: string;
   tag: string;
   className: string;
-  pkg: '@kerno/effects' | '@kerno/primitives' | '@kerno/components';
+  pkg:
+    | '@kerno/effects'
+    | '@kerno/primitives'
+    | '@kerno/components'
+    | '@kerno/tiles'
+    | '@kerno/charts'
+    | '@kerno/business-marketing'
+    | '@kerno/business-health';
   formAssociated?: boolean;
   summary: string;
   guidance: string;
@@ -1523,7 +1534,7 @@ const COMPACT_SPECS: CompactSpec[] = [
     name: 'Distribution bar',
     tag: '<k-distribution-bar>',
     className: 'KDistributionBar',
-    pkg: '@kerno/components',
+    pkg: '@kerno/charts',
     summary: '多段占比条，展示不同分类在总量中的相对比例。',
     guidance: '适合磁盘占用、组件包体积占比或状态分布统计。',
     previewHtml: `<k-distribution-bar id="doc-dist-bar" show-legend show-percent style="width:100%;max-width:480px;display:block"></k-distribution-bar>`,
@@ -2157,7 +2168,7 @@ registerIcon('custom-mark', '<svg viewBox="0 0 16 16">...</svg>');`,
     name: 'Sparkline',
     tag: '<k-sparkline>',
     className: 'KSparkline',
-    pkg: '@kerno/components',
+    pkg: '@kerno/charts',
     summary: '迷你趋势图，支持 line / area / bars 三种变体与点悬停交互。',
     guidance: '适合嵌入 KPI 卡片或表格单元格展示近期趋势。',
     previewHtml: `<k-sparkline id="doc-spark" variant="area" style="width:260px;height:64px;display:block"></k-sparkline>`,
@@ -2274,7 +2285,7 @@ registerIcon('custom-mark', '<svg viewBox="0 0 16 16">...</svg>');`,
     name: 'Tile group',
     tag: '<k-tile-group>',
     className: 'KTileGroup',
-    pkg: '@kerno/components',
+    pkg: '@kerno/tiles',
     summary: 'Windows Start 风格动态磁贴网格，支持拖拽重排与 3D 翻转启动过渡。',
     guidance: '适合工作台启动器、仪表盘快捷入口等特色视觉场景。',
     previewHtml: `<k-tile-group style="width:100%;max-width:400px"><k-tile size="wide" label="Kerno Surface" style="--k-tile-bg:#2a52d9;color:#fff"></k-tile><k-tile size="medium" label="Tokens" style="--k-tile-bg:#1f8457;color:#fff"></k-tile><k-tile size="medium" label="Motion" style="--k-tile-bg:#2c2c31;color:#fff"></k-tile></k-tile-group>`,

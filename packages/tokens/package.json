@@ -43,6 +43,6 @@
     "!src/**/*.test.ts"
   ],
   "scripts": {
-    "build": "tsc -b && node scripts/build-css.mjs"
+    "build": "tsc -b && node ../../scripts/build-package.mjs && node scripts/build-css.mjs"
   }
 }

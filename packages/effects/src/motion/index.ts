@@ -1,5 +1,7 @@
-import { isServer } from '@kerno/core';
+import { isServer, prefersReducedMotion } from '@kerno/core';
 import { baseTokens, tokenName, type MotionTokens } from '@kerno/tokens';
+
+export { prefersReducedMotion };
 
 export type MotionDuration = keyof MotionTokens['duration'];
 export type MotionEasing = keyof MotionTokens['easing'];
@@ -26,10 +28,20 @@ export interface MotionHandle {
   finish(): void;
 }
 
-/** Token defaults in milliseconds, used when the token stylesheet is not loaded. */
-const DEFAULT_DURATIONS = Object.fromEntries(
-  Object.entries(baseTokens.motion.duration).map(([name, value]) => [name, parseDurationMs(value)]),
-) as Record<MotionDuration, number>;
+/** Lazily initialized token defaults in ms, avoiding top-level evaluation for tree-shaking. */
+let defaultDurationsCache: Record<MotionDuration, number> | null = null;
+
+function getDefaultDurations(): Record<MotionDuration, number> {
+  if (!defaultDurationsCache) {
+    defaultDurationsCache = Object.fromEntries(
+      Object.entries(baseTokens.motion.duration).map(([name, value]) => [
+        name,
+        parseDurationMs(value),
+      ]),
+    ) as Record<MotionDuration, number>;
+  }
+  return defaultDurationsCache;
+}
 
 const DEFAULT_EASINGS: Record<MotionEasing, string> = baseTokens.motion.easing;
 
@@ -138,13 +150,6 @@ export function bezierAt(curve: CubicBezierTuple, t: number): number {
   return ((ay * u + by) * u + cy) * u;
 }
 
-/** Checks whether reduced motion is requested by the user or explicit override. */
-export function prefersReducedMotion(override?: boolean): boolean {
-  if (typeof override === 'boolean') return override;
-  if (isServer || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /** Converts a CSS time string (`"167ms"`, `"0.25s"`) or number into milliseconds. */
 export function parseDurationMs(value: string | number, fallback = 167): number {
   if (typeof value === 'number') return Number.isFinite(value) ? Math.max(0, value) : fallback;
@@ -168,7 +173,7 @@ export function resolveDurationMs(
 ): number {
   if (prefersReducedMotion(reducedMotion)) return 0;
   if (typeof duration === 'number') return Math.max(0, duration);
-  const fallback = DEFAULT_DURATIONS[duration] ?? 167;
+  const fallback = getDefaultDurations()[duration] ?? 167;
   if (isServer || typeof getComputedStyle === 'undefined') return fallback;
   const raw = getComputedStyle(el)
     .getPropertyValue(tokenName(`motion.duration.${duration}` as const))
@@ -326,3 +331,11 @@ export function slideOut(
     { id: 'slide', duration: 'fast', easing: 'accelerate', ...options },
   );
 }
+
+export {
+  FloatingOverlayController,
+  selectionExit,
+  type ExitMotionLike,
+  type FloatingOverlayConfig,
+  type OverlaySyncState,
+} from './floating.js';

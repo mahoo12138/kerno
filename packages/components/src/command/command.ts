@@ -11,7 +11,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { NativeDialogController } from '../dialog/native-dialog.js';
 import { commandGroupStyles, commandItemStyles, commandStyles } from './command.styles.js';
 
@@ -337,7 +337,7 @@ export class KCommand extends KernoElement {
 
     this.#list.id = this.#listId;
     this.#input.setAttribute('aria-controls', this.#listId);
-    this.#searchIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('search') ?? ''}</svg>`;
+    setIcon(this.#searchIcon, 'search');
 
     this.#input.addEventListener('input', () => {
       this.value = this.#input.value;

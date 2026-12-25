@@ -1,7 +1,7 @@
 import { KernoElement, LocalizeController, prop, state, type PropertyValues } from '@kerno/core';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '../icon/registry.js';
+import { setIcon } from '../icon/registry.js';
 import { avatarGroupStyles, avatarStyles } from './avatar.styles.js';
 
 export type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -133,7 +133,7 @@ export class KAvatar extends KernoElement {
         if (text) {
           this.#fallbackContent.textContent = text;
         } else {
-          this.#fallbackContent.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('user') ?? ''}</svg>`;
+          setIcon(this.#fallbackContent, 'user');
         }
       }
     }

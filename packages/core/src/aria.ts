@@ -1,4 +1,9 @@
-import type { ReactiveController, ReactiveControllerHost } from './element.js';
+import {
+  ARIA_FORWARDED_ATTRIBUTES,
+  setAttr,
+  type ReactiveController,
+  type ReactiveControllerHost,
+} from './element.js';
 import { isServer } from './env.js';
 
 /** A host whose shadow root contains the element that actually receives focus. */
@@ -23,18 +28,14 @@ type ReflectingElement = Element & {
   ariaDescribedByElements?: readonly Element[] | null;
 };
 
-type NameSource =
-  | { kind: 'elements'; elements: Element[] }
-  | { kind: 'text'; text: string }
-  | { kind: 'id'; id: string }
-  | { kind: 'none' };
+const OBSERVED_ATTRIBUTES = ARIA_FORWARDED_ATTRIBUTES as unknown as string[];
 
-const OBSERVED_ATTRIBUTES = [
-  'aria-label',
-  'aria-labelledby',
-  'aria-describedby',
-  'aria-description',
-];
+const usesNativeAriaObservation = (host: Element): boolean =>
+  Boolean(
+    (host.constructor as { observedAttributes?: readonly string[] }).observedAttributes?.includes?.(
+      'aria-label',
+    ),
+  );
 
 const supportsElementReflection: boolean =
   !isServer && typeof Element !== 'undefined' && 'ariaLabelledByElements' in Element.prototype;
@@ -46,23 +47,8 @@ function textOf(elements: readonly Element[]): string {
     .join(' ');
 }
 
-function nameText(source: NameSource): string {
-  if (source.kind === 'text') return source.text;
-  if (source.kind === 'elements') return textOf(source.elements);
-  return '';
-}
-
 function sameElements(a: readonly Element[] | null | undefined, b: readonly Element[]): boolean {
-  if (!a || a.length !== b.length) return false;
-  return b.every((el, i) => a[i] === el);
-}
-
-function setAttr(el: Element, name: string, value: string | null): void {
-  if (value === null) {
-    if (el.hasAttribute(name)) el.removeAttribute(name);
-  } else if (el.getAttribute(name) !== value) {
-    el.setAttribute(name, value);
-  }
+  return Boolean(a && a.length === b.length && b.every((el, i) => a[i] === el));
 }
 
 /**
@@ -89,107 +75,139 @@ function setAttr(el: Element, name: string, value: string | null): void {
  */
 export class AriaForwardingController implements ReactiveController {
   readonly host: AriaForwardingHost;
-  readonly #config: AriaForwardingConfig;
-  #observer: MutationObserver | null = null;
-  #labelledByReflected = false;
-  #describedByReflected = false;
+  readonly #cfg: AriaForwardingConfig;
+  #obs: MutationObserver | null = null;
+  #lblRef = false;
+  #dscRef = false;
+  #tgt: Element | null = null;
 
   constructor(host: AriaForwardingHost, config: AriaForwardingConfig) {
     this.host = host;
-    this.#config = config;
+    this.#cfg = config;
     host.addController(this);
   }
 
   hostConnected(): void {
-    if (!isServer && !this.#observer && typeof MutationObserver === 'function') {
-      this.#observer = new MutationObserver(() => this.sync());
-      this.#observer.observe(this.host, {
-        attributes: true,
-        attributeFilter: OBSERVED_ATTRIBUTES,
-      });
-      // `<label for>` elements and referenced nodes can appear later; re-resolve on focus.
-      this.host.addEventListener('focusin', this.#onFocusIn);
+    if (!isServer) {
+      if (
+        !usesNativeAriaObservation(this.host) &&
+        !this.#obs &&
+        typeof MutationObserver === 'function'
+      ) {
+        this.#obs = new MutationObserver(() => this.sync());
+        this.#obs.observe(this.host, {
+          attributes: true,
+          attributeFilter: OBSERVED_ATTRIBUTES,
+        });
+      }
+      this.host.addEventListener('focusin', this.#focus);
     }
     this.sync();
   }
 
   hostDisconnected(): void {
-    this.#observer?.disconnect();
-    this.#observer = null;
-    this.host.removeEventListener('focusin', this.#onFocusIn);
+    this.#obs?.disconnect();
+    this.#obs = null;
+    this.host.removeEventListener('focusin', this.#focus);
+    this.#tgt = null;
+  }
+
+  hostAttributeChanged(name: string): void {
+    if (OBSERVED_ATTRIBUTES.includes(name)) {
+      this.sync();
+    }
   }
 
   hostUpdated(): void {
-    this.sync();
+    if (
+      (this.#cfg.getTarget() ?? null) !== this.#tgt ||
+      this.#cfg.getInternalLabelId ||
+      this.#cfg.getFallbackLabel
+    ) {
+      this.sync();
+    }
   }
 
   /** Re-applies the forwarded name and description, e.g. after label content changed. */
   sync(): void {
     if (isServer) return;
-    const target = this.#config.getTarget() as ReflectingElement | null | undefined;
-    if (!target) return;
-    this.#applyName(target, this.#nameSource());
-    this.#applyDescription(target);
-  }
-
-  #onFocusIn = (): void => this.sync();
-
-  #nameSource(): NameSource {
-    const labelledBy = this.#resolveIds(this.host.getAttribute('aria-labelledby'));
-    if (labelledBy.length > 0) return { kind: 'elements', elements: labelledBy };
-
-    const label = this.host.getAttribute('aria-label')?.trim();
-    if (label) return { kind: 'text', text: label };
-
-    const id = this.#config.getInternalLabelId?.();
-    if (id) return { kind: 'id', id };
-
-    const labels = this.#nativeLabels();
-    if (labels.length > 0) return { kind: 'elements', elements: labels };
-
-    const fallback = this.#config.getFallbackLabel?.()?.trim();
-    return fallback ? { kind: 'text', text: fallback } : { kind: 'none' };
-  }
-
-  #applyName(target: ReflectingElement, source: NameSource): void {
-    if (source.kind === 'elements' && supportsElementReflection) {
-      setAttr(target, 'aria-labelledby', null);
-      setAttr(target, 'aria-label', null);
-      if (!sameElements(target.ariaLabelledByElements, source.elements)) {
-        target.ariaLabelledByElements = source.elements;
-      }
-      this.#labelledByReflected = true;
+    const target = this.#cfg.getTarget() as ReflectingElement | null | undefined;
+    if (!target) {
+      this.#tgt = null;
       return;
     }
-    if (this.#labelledByReflected) {
-      target.ariaLabelledByElements = null;
-      this.#labelledByReflected = false;
-    }
-    setAttr(target, 'aria-labelledby', source.kind === 'id' ? source.id : null);
-    setAttr(target, 'aria-label', nameText(source) || null);
+    this.#tgt = target;
+    this.#setName(target);
+    this.#setDesc(target);
   }
 
-  #applyDescription(target: ReflectingElement): void {
-    const describedBy = this.#resolveIds(this.host.getAttribute('aria-describedby'));
-    if (describedBy.length > 0 && supportsElementReflection) {
-      setAttr(target, 'aria-describedby', null);
-      setAttr(target, 'aria-description', null);
-      if (!sameElements(target.ariaDescribedByElements, describedBy)) {
-        target.ariaDescribedByElements = describedBy;
-      }
-      this.#describedByReflected = true;
+  #focus = (): void => this.sync();
+
+  #reflectEls(
+    target: ReflectingElement,
+    prop: 'ariaLabelledByElements' | 'ariaDescribedByElements',
+    clearA: string,
+    clearB: string,
+    elements: Element[] | null,
+    wasReflected: boolean,
+  ): boolean {
+    if (elements && supportsElementReflection) {
+      setAttr(target, clearA, null);
+      setAttr(target, clearB, null);
+      if (!sameElements(target[prop], elements)) target[prop] = elements;
+      return true;
+    }
+    if (wasReflected) target[prop] = null;
+    return false;
+  }
+
+  #setName(target: ReflectingElement): void {
+    const labelledBy = this.#ids(this.host.getAttribute('aria-labelledby'));
+    const noIds = !labelledBy.length;
+    const label = noIds ? this.host.getAttribute('aria-label')?.trim() : '';
+    const internalId = noIds && !label ? this.#cfg.getInternalLabelId?.() : null;
+    const native = noIds && !label && !internalId ? this.#labels() : [];
+    const els = !noIds ? labelledBy : native.length ? native : null;
+
+    if (
+      (this.#lblRef = this.#reflectEls(
+        target,
+        'ariaLabelledByElements',
+        'aria-labelledby',
+        'aria-label',
+        els,
+        this.#lblRef,
+      ))
+    ) {
       return;
     }
-    if (this.#describedByReflected) {
-      target.ariaDescribedByElements = null;
-      this.#describedByReflected = false;
+    const text = els
+      ? textOf(els)
+      : label || (!internalId ? this.#cfg.getFallbackLabel?.()?.trim() : '');
+    setAttr(target, 'aria-labelledby', internalId || null);
+    setAttr(target, 'aria-label', text || null);
+  }
+
+  #setDesc(target: ReflectingElement): void {
+    const describedBy = this.#ids(this.host.getAttribute('aria-describedby'));
+    const els = describedBy.length ? describedBy : null;
+    if (
+      (this.#dscRef = this.#reflectEls(
+        target,
+        'ariaDescribedByElements',
+        'aria-describedby',
+        'aria-description',
+        els,
+        this.#dscRef,
+      ))
+    ) {
+      return;
     }
-    const description = this.host.getAttribute('aria-description');
-    const text = describedBy.length > 0 ? textOf(describedBy) : description;
+    const text = els ? textOf(els) : this.host.getAttribute('aria-description');
     setAttr(target, 'aria-description', text?.trim() || null);
   }
 
-  #resolveIds(value: string | null): Element[] {
+  #ids(value: string | null): Element[] {
     if (!value) return [];
     const root = this.host.getRootNode() as Document | ShadowRoot;
     if (typeof root.getElementById !== 'function') return [];
@@ -201,11 +219,10 @@ export class AriaForwardingController implements ReactiveController {
     return out;
   }
 
-  #nativeLabels(): Element[] {
+  #labels(): Element[] {
     try {
       return [...(this.host.internals?.labels ?? [])] as Element[];
     } catch {
-      // `labels` throws on elements that are not form-associated.
       return [];
     }
   }

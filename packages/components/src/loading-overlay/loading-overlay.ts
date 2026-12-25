@@ -1,5 +1,5 @@
 import { KernoElement, prop, type PropertyValues } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { loadingOverlayStyles } from './loading-overlay.styles.js';
 
 /**
@@ -26,7 +26,7 @@ export class KLoadingOverlay extends KernoElement {
   protected override setup(): void {
     this.#spinnerHost = this.renderRoot.querySelector('.spinner-host') as HTMLSpanElement;
     this.#labelEl = this.renderRoot.querySelector('.label') as HTMLSpanElement;
-    this.#spinnerHost.innerHTML = `<svg class="spinner" viewBox="0 0 16 16">${getIcon('loader') ?? ''}</svg>`;
+    setIcon(this.#spinnerHost, 'loader')?.classList.add('spinner');
   }
 
   protected override update(_changed: PropertyValues): void {

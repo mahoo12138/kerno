@@ -1,6 +1,8 @@
 import { KernoElement, prop, type PropertyValues } from '@kerno/core';
 import '@kerno/effects/surface/define';
-import type { CornerKind, ElevationLevel, KSurface } from '@kerno/effects';
+import type { ElevationLevel } from '@kerno/effects/elevation';
+import type { CornerKind } from '@kerno/effects/shape';
+import type { KSurface } from '@kerno/effects/surface';
 import { cardStyles } from './card.styles.js';
 
 /**

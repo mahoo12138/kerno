@@ -2,20 +2,15 @@ import {
   AriaForwardingController,
   FormAssociatedElement,
   KernoElement,
-  autoPosition,
-  enterTopLayer,
-  exitTopLayer,
   getActiveElement,
-  overlayManager,
   prop,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, prefersReducedMotion, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController, selectionExit } from '@kerno/effects/motion';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '../icon/registry.js';
+import { setIcon } from '../icon/registry.js';
 import { optionStyles, selectStyles } from './select.styles.js';
 
 export type SelectSize = 'sm' | 'md' | 'lg';
@@ -67,8 +62,7 @@ export class KOption extends KernoElement {
 
   protected override setup(): void {
     this.#base = this.renderRoot.querySelector('.base') as HTMLButtonElement;
-    const check = this.renderRoot.querySelector('.check') as HTMLSpanElement;
-    check.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('check') ?? ''}</svg>`;
+    setIcon(this.renderRoot.querySelector('.check') as HTMLSpanElement, 'check');
     this.#cleanupTactile = attachTactileFeedback(this.#base, {
       isDisabled: () => this.disabled,
     });
@@ -108,30 +102,40 @@ export class KSelect extends FormAssociatedElement {
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
   @prop({ type: Boolean, reflect: true }) accessor open = false;
 
-  readonly #overlayId = uniqueId('k-select');
-
   #combobox!: HTMLButtonElement;
   #display!: HTMLSpanElement;
   #listbox!: HTMLDivElement;
   #defaultValue = '';
   #defaultCaptured = false;
   #initialOptionAdopted = false;
-  #stopPositioning: (() => void) | null = null;
-  #wasOpen = false;
   #closingFromSelect = false;
-  #exitAnim: MotionHandle | null = null;
-  #exitWebAnim: Animation | null = null;
   #cleanupTriggerTactile: (() => void) | null = null;
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#combobox ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#listbox,
+    getAnchor: () => this.#combobox,
+    restoreFocus: true,
+    onBeforePosition: (panel) => {
+      const w = Math.round(this.#combobox.getBoundingClientRect().width);
+      if (w > 0) panel.style.minWidth = `${w}px`;
+    },
+    onRequestClose: () => {
+      this.open = false;
+    },
+    exit: (panel) => {
+      const fromSelect = this.#closingFromSelect;
+      this.#closingFromSelect = false;
+      return selectionExit(panel, fromSelect);
+    },
   });
 
   constructor() {
     super();
     this.addEventListener('click', this.#onOptionClick);
     this.addEventListener('keydown', this.#onKeyDown);
-    // Forward host aria-label / aria-labelledby / <label for> to the focused inner element.
     new AriaForwardingController(this, { getTarget: () => this.#combobox });
   }
 
@@ -147,9 +151,6 @@ export class KSelect extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTriggerTactile?.();
     this.#cleanupTriggerTactile = null;
-    this.#cancelExit();
-    this.#cleanup(false);
-    this.#wasOpen = false;
   }
 
   override formResetCallback(): void {
@@ -175,8 +176,7 @@ export class KSelect extends FormAssociatedElement {
     this.#display = this.renderRoot.querySelector('.display') as HTMLSpanElement;
     this.#listbox = this.renderRoot.querySelector('.listbox') as HTMLDivElement;
 
-    const arrow = this.renderRoot.querySelector('.arrow') as HTMLSpanElement;
-    arrow.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('chevron-down') ?? ''}</svg>`;
+    setIcon(this.renderRoot.querySelector('.arrow') as HTMLSpanElement, 'chevron-down');
 
     this.#cleanupTriggerTactile = attachTactileFeedback(this.#combobox, {
       maxTilt: 2.2,
@@ -211,41 +211,17 @@ export class KSelect extends FormAssociatedElement {
       this.#shapeOutline.sync();
     }
 
-    if (this.open && !this.#wasOpen && !this.isDisabled) {
-      this.#wasOpen = true;
+    const shouldOpen = this.open && !this.isDisabled;
+    if (shouldOpen && !this.#overlay.isOpen) {
       this.#closingFromSelect = false;
-      this.#cancelExit();
-      enterTopLayer(this.#listbox);
-      const triggerWidth = Math.round(this.#combobox.getBoundingClientRect().width);
-      if (triggerWidth > 0) this.#listbox.style.minWidth = `${triggerWidth}px`;
-      this.#stopPositioning = autoPosition(this.#combobox, this.#listbox, {
-        placement: 'bottom-start',
-        offset: 6,
-      });
-      overlayManager.add({
-        id: this.#overlayId,
-        content: this.#listbox,
-        trigger: this.#combobox,
-        restoreFocus: true,
-        closeOnEscape: true,
-        closeOnOutsideClick: true,
-        onRequestClose: () => {
-          this.open = false;
-        },
-      });
-      slideIn(this.#listbox, { y: -4 }, { duration: 'fast' });
+    }
+    if (this.#overlay.sync(shouldOpen) === 'opened') {
       queueMicrotask(() => {
         if (!this.open) return;
         const enabled = this.getOptions().filter((o) => !o.disabled);
         const active = enabled.find((o) => o.selected) ?? enabled[0];
         active?.focus();
       });
-    } else if ((!this.open || this.isDisabled) && this.#wasOpen) {
-      this.#wasOpen = false;
-      const fromSelect = this.#closingFromSelect;
-      this.#closingFromSelect = false;
-      overlayManager.remove(this.#overlayId);
-      this.#playExit(fromSelect);
     }
   }
 
@@ -332,55 +308,4 @@ export class KSelect extends FormAssociatedElement {
       enabled[idx <= 0 ? enabled.length - 1 : idx - 1]!.focus();
     }
   };
-
-  #playExit(fromSelection: boolean): void {
-    this.#listbox.classList.add('closing');
-    const finishExit = (): void => {
-      if (this.open) return;
-      this.#listbox.classList.remove('closing');
-      this.#stopPositioning?.();
-      this.#stopPositioning = null;
-      exitTopLayer(this.#listbox);
-      this.#exitAnim = null;
-      this.#exitWebAnim = null;
-    };
-
-    if (fromSelection && !prefersReducedMotion() && typeof this.#listbox.animate === 'function') {
-      // Brief 120ms beat lets the clicked option's luminous ripple & spring rebound read clearly before dissolve.
-      const anim = this.#listbox.animate(
-        [
-          { opacity: 1, transform: 'translateY(0)' },
-          { opacity: 0, transform: 'translateY(-3px)' },
-        ],
-        {
-          delay: 120,
-          duration: 150,
-          easing: 'cubic-bezier(0.4, 0, 1, 1)',
-          fill: 'forwards',
-        },
-      );
-      this.#exitWebAnim = anim;
-      void anim.finished.then(finishExit, () => {});
-      return;
-    }
-
-    const anim = fadeOut(this.#listbox, { duration: 'fast' });
-    this.#exitAnim = anim;
-    void anim.finished.then(finishExit);
-  }
-
-  #cancelExit(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#exitWebAnim?.cancel();
-    this.#exitWebAnim = null;
-    this.#listbox?.classList.remove('closing');
-  }
-
-  #cleanup(restoreFocus = true): void {
-    this.#stopPositioning?.();
-    this.#stopPositioning = null;
-    exitTopLayer(this.#listbox);
-    overlayManager.remove(this.#overlayId, restoreFocus);
-  }
 }

@@ -1,16 +1,12 @@
 import {
   KernoElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
   prop,
   uniqueId,
   type Placement,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeIn, fadeOut, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController, fadeIn } from '@kerno/effects/motion';
 import { tooltipStyles } from './tooltip.styles.js';
 
 /**
@@ -39,24 +35,33 @@ export class KTooltip extends KernoElement {
   @prop({ type: Boolean, reflect: true }) accessor disabled = false;
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
 
-  readonly #overlayId = uniqueId('k-tooltip');
+  readonly #popupId = uniqueId('k-tooltip');
 
   #triggerEl!: HTMLSpanElement;
   #defaultSlot!: HTMLSlotElement;
   #contentSlot!: HTMLSlotElement;
   #popup!: HTMLDivElement;
   #text!: HTMLSpanElement;
-  #stopPositioning: (() => void) | null = null;
   #timer: ReturnType<typeof setTimeout> | null = null;
-  #wasOpen = false;
-  #exitAnim: MotionHandle | null = null;
+
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#popup,
+    getAnchor: () => this.#defaultSlot.assignedElements({ flatten: true })[0] ?? this.#triggerEl,
+    getTrigger: () => this.#triggerEl,
+    getPlacement: () => this.placement,
+    getOffset: () => this.offset,
+    closeOnOutsideClick: false,
+    onRequestClose: () => {
+      this.open = false;
+    },
+    enter: (panel) => {
+      fadeIn(panel);
+    },
+  });
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#clearTimer();
-    this.#cancelExit();
-    this.#cleanup();
-    this.#wasOpen = false;
   }
 
   show(): void {
@@ -77,7 +82,7 @@ export class KTooltip extends KernoElement {
     this.#popup = this.renderRoot.querySelector('.popup') as HTMLDivElement;
     this.#text = this.renderRoot.querySelector('.text') as HTMLSpanElement;
 
-    this.#popup.id = this.#overlayId;
+    this.#popup.id = this.#popupId;
 
     this.#contentSlot.addEventListener('slotchange', () => {
       this.#text.hidden = this.#contentSlot.assignedNodes().length > 0;
@@ -86,7 +91,7 @@ export class KTooltip extends KernoElement {
     this.#defaultSlot.addEventListener('slotchange', () => {
       const target = this.#defaultSlot.assignedElements({ flatten: true })[0];
       if (target && !target.hasAttribute('aria-describedby')) {
-        target.setAttribute('aria-describedby', this.#overlayId);
+        target.setAttribute('aria-describedby', this.#popupId);
       }
     });
 
@@ -122,36 +127,9 @@ export class KTooltip extends KernoElement {
       this.open = false;
     }
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
-      this.#cancelExit();
-      enterTopLayer(this.#popup);
-      const anchor = this.#defaultSlot.assignedElements({ flatten: true })[0] ?? this.#triggerEl;
-      this.#stopPositioning = autoPosition(anchor, this.#popup, {
-        placement: this.placement,
-        offset: this.offset,
-      });
-      overlayManager.add({
-        id: this.#overlayId,
-        content: this.#popup,
-        trigger: this.#triggerEl,
-        trapFocus: false,
-        lockScroll: false,
-        restoreFocus: false,
-        closeOnEscape: true,
-        closeOnOutsideClick: false,
-        onRequestClose: () => {
-          this.open = false;
-        },
-      });
-      fadeIn(this.#popup);
-      emit(this, 'k-open');
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      overlayManager.remove(this.#overlayId, false);
-      emit(this, 'k-close');
-      this.#playExit();
-    }
+    const state = this.#overlay.sync(this.open);
+    if (state === 'opened') emit(this, 'k-open');
+    else if (state === 'closed') emit(this, 'k-close');
   }
 
   #clearTimer(): void {
@@ -159,32 +137,5 @@ export class KTooltip extends KernoElement {
       clearTimeout(this.#timer);
       this.#timer = null;
     }
-  }
-
-  #playExit(): void {
-    this.#popup.classList.add('closing');
-    const anim = fadeOut(this.#popup, { duration: 'fast' });
-    this.#exitAnim = anim;
-    void anim.finished.then(() => {
-      if (this.open) return;
-      this.#popup.classList.remove('closing');
-      this.#stopPositioning?.();
-      this.#stopPositioning = null;
-      exitTopLayer(this.#popup);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cancelExit(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#popup?.classList.remove('closing');
-  }
-
-  #cleanup(): void {
-    this.#stopPositioning?.();
-    this.#stopPositioning = null;
-    exitTopLayer(this.#popup);
-    overlayManager.remove(this.#overlayId, false);
   }
 }

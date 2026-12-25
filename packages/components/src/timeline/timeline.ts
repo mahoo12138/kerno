@@ -1,5 +1,5 @@
 import { KernoElement, emit, prop, type PropertyValues } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { timelineItemStyles, timelineStyles } from './timeline.styles.js';
 
 export type TimelineAlign = 'left' | 'right';
@@ -42,8 +42,7 @@ export class KTimelineItem extends KernoElement {
   protected override update(_changed: PropertyValues): void {
     this.#titleEl.textContent = this.title;
     this.#timestampEl.textContent = this.timestamp;
-    const svg = this.icon ? getIcon(this.icon) : undefined;
-    this.#bulletIcon.innerHTML = svg ? `<svg viewBox="0 0 16 16">${svg}</svg>` : '';
+    setIcon(this.#bulletIcon, this.icon);
   }
 }
 

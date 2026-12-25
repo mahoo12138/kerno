@@ -37,6 +37,8 @@ export interface FloatingCoords {
   placement: Placement;
 }
 
+const OPPOSITE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+
 /**
  * Pure geometry solver for anchored floating overlays (Popover, Tooltip, Dropdown).
  * Supports 12 placements, main-axis viewport flipping and cross-axis clamping.
@@ -47,11 +49,13 @@ export function computeFloatingPosition(
   viewport: { width: number; height: number },
   options: FloatingOptions = {},
 ): FloatingCoords {
-  const requested = options.placement ?? 'bottom';
-  const offset = options.offset ?? 8;
-  const padding = options.padding ?? 8;
-  const flip = options.flip ?? true;
-  const shift = options.shift ?? true;
+  const {
+    placement: requested = 'bottom',
+    offset = 8,
+    padding = 8,
+    flip = true,
+    shift = true,
+  } = options;
 
   const [baseSide, align] = requested.split('-') as [
     'top' | 'bottom' | 'left' | 'right',
@@ -59,57 +63,38 @@ export function computeFloatingPosition(
   ];
 
   let side = baseSide;
+  const isVert = (): boolean => side === 'top' || side === 'bottom';
 
   if (flip) {
-    const spaceTop = anchor.y - offset - padding;
-    const spaceBottom = viewport.height - (anchor.y + anchor.height) - offset - padding;
-    const spaceLeft = anchor.x - offset - padding;
-    const spaceRight = viewport.width - (anchor.x + anchor.width) - offset - padding;
-
-    if (side === 'bottom' && floating.height > spaceBottom && spaceTop > spaceBottom) {
-      side = 'top';
-    } else if (side === 'top' && floating.height > spaceTop && spaceBottom > spaceTop) {
-      side = 'bottom';
-    } else if (side === 'right' && floating.width > spaceRight && spaceLeft > spaceRight) {
-      side = 'left';
-    } else if (side === 'left' && floating.width > spaceLeft && spaceRight > spaceLeft) {
-      side = 'right';
+    const space = {
+      top: anchor.y,
+      bottom: viewport.height - anchor.y - anchor.height,
+      left: anchor.x,
+      right: viewport.width - anchor.x - anchor.width,
+    };
+    const opp = OPPOSITE[side];
+    if (
+      (isVert() ? floating.height : floating.width) + offset + padding > space[side] &&
+      space[opp] > space[side]
+    ) {
+      side = opp;
     }
   }
 
+  const alignAxis = (aPos: number, aLen: number, fLen: number, vLen: number): number => {
+    const pos =
+      align === 'start' ? aPos : align === 'end' ? aPos + aLen - fLen : aPos + (aLen - fLen) / 2;
+    return shift ? Math.min(Math.max(padding, vLen - fLen - padding), Math.max(padding, pos)) : pos;
+  };
+
   let x: number;
   let y: number;
-
-  if (side === 'top' || side === 'bottom') {
+  if (isVert()) {
     y = side === 'top' ? anchor.y - floating.height - offset : anchor.y + anchor.height + offset;
-    if (align === 'start') {
-      x = anchor.x;
-    } else if (align === 'end') {
-      x = anchor.x + anchor.width - floating.width;
-    } else {
-      x = anchor.x + (anchor.width - floating.width) / 2;
-    }
-
-    if (shift) {
-      const minX = padding;
-      const maxX = Math.max(padding, viewport.width - floating.width - padding);
-      x = Math.min(maxX, Math.max(minX, x));
-    }
+    x = alignAxis(anchor.x, anchor.width, floating.width, viewport.width);
   } else {
     x = side === 'left' ? anchor.x - floating.width - offset : anchor.x + anchor.width + offset;
-    if (align === 'start') {
-      y = anchor.y;
-    } else if (align === 'end') {
-      y = anchor.y + anchor.height - floating.height;
-    } else {
-      y = anchor.y + (anchor.height - floating.height) / 2;
-    }
-
-    if (shift) {
-      const minY = padding;
-      const maxY = Math.max(padding, viewport.height - floating.height - padding);
-      y = Math.min(maxY, Math.max(minY, y));
-    }
+    y = alignAxis(anchor.y, anchor.height, floating.height, viewport.height);
   }
 
   const finalPlacement = (align ? `${side}-${align}` : side) as Placement;
@@ -163,16 +148,17 @@ export function autoPosition(
       const a = anchor.getBoundingClientRect();
       const f = floating.getBoundingClientRect();
       return computeFloatingPosition(
-        { x: a.left, y: a.top, width: a.width, height: a.height },
+        a,
         { width: f.width || floating.offsetWidth, height: f.height || floating.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight },
         options,
       );
     },
     apply(coords) {
-      floating.style.position = 'fixed';
-      floating.style.left = `${coords.x}px`;
-      floating.style.top = `${coords.y}px`;
+      const s = floating.style;
+      s.position = 'fixed';
+      s.left = `${coords.x}px`;
+      s.top = `${coords.y}px`;
       floating.dataset.placement = coords.placement;
       onUpdate?.(coords);
     },
@@ -181,20 +167,22 @@ export function autoPosition(
   const schedule = (): void => schedulePosition(positioner);
 
   update();
-  window.addEventListener('resize', schedule, { passive: true });
-  window.addEventListener('scroll', schedule, { capture: true, passive: true });
+  const bind = (on: boolean): void => {
+    const fn = on ? window.addEventListener : window.removeEventListener;
+    fn.call(window, 'resize', schedule as EventListener, { passive: true });
+    fn.call(window, 'scroll', schedule as EventListener, { capture: true, passive: true });
+  };
+  bind(true);
 
   let ro: ResizeObserver | null = null;
   if (typeof ResizeObserver === 'function') {
-    // Observations arrive once per frame, after layout: apply them right away.
-    ro = new ResizeObserver(update);
+    ro = new ResizeObserver(schedule);
     ro.observe(anchor);
     ro.observe(floating);
   }
 
   return () => {
-    window.removeEventListener('resize', schedule);
-    window.removeEventListener('scroll', schedule, { capture: true });
+    bind(false);
     ro?.disconnect();
     pendingPositioners.delete(positioner);
     if (pendingPositioners.size === 0 && positionFrame !== null) {
@@ -214,15 +202,13 @@ export const supportsPopoverApi: boolean =
  * overlays escape ancestor `transform`, `filter`, `overflow` and `z-index`
  * stacking contexts. Falls back gracefully where Popover API is unavailable.
  */
+const POPOVER_OPEN = ':popover-open';
+
 export function enterTopLayer(el: HTMLElement): boolean {
   if (!supportsPopoverApi || !el.isConnected) return false;
-  if (el.getAttribute('popover') !== 'manual') {
-    el.setAttribute('popover', 'manual');
-  }
+  if (el.getAttribute('popover') !== 'manual') el.setAttribute('popover', 'manual');
   try {
-    if (!el.matches(':popover-open')) {
-      el.showPopover();
-    }
+    if (!el.matches(POPOVER_OPEN)) el.showPopover();
     return true;
   } catch {
     return false;
@@ -233,9 +219,7 @@ export function enterTopLayer(el: HTMLElement): boolean {
 export function exitTopLayer(el: HTMLElement): void {
   if (!supportsPopoverApi) return;
   try {
-    if (el.matches(':popover-open')) {
-      el.hidePopover();
-    }
+    if (el.matches(POPOVER_OPEN)) el.hidePopover();
   } catch {
     // Element may already be disconnected or closed.
   }
@@ -263,8 +247,8 @@ export interface OverlayConfig {
 }
 
 interface ActiveOverlay extends OverlayConfig {
-  readonly previouslyFocused: HTMLElement | null;
-  suppressFocusRestore: boolean;
+  readonly prev: HTMLElement | null;
+  noRestore: boolean;
 }
 
 /**
@@ -272,17 +256,17 @@ interface ActiveOverlay extends OverlayConfig {
  * detection across Shadow DOM, focus trapping, focus restoration, and scroll lock.
  */
 class OverlayManager {
-  #stack: ActiveOverlay[] = [];
-  #listening = false;
+  #s: ActiveOverlay[] = [];
+  #on = false;
   /** Inline styles replaced while page scrolling is locked; `null` when unlocked. */
-  #scrollLock: { overflow: string; paddingRight: string } | null = null;
+  #lock: { overflow: string; paddingRight: string } | null = null;
 
   get stack(): readonly OverlayConfig[] {
-    return this.#stack;
+    return this.#s;
   }
 
   get top(): OverlayConfig | undefined {
-    return this.#stack[this.#stack.length - 1];
+    return this.#s.at(-1);
   }
 
   /** Pushes an overlay onto the top of the stack. */
@@ -294,22 +278,18 @@ class OverlayManager {
       closeOnOutsideClick: true,
       restoreFocus: true,
       ...config,
-      previouslyFocused: active instanceof HTMLElement ? active : null,
-      suppressFocusRestore: false,
+      prev: active instanceof HTMLElement ? active : null,
+      noRestore: false,
     };
-    this.#stack.push(entry);
-    this.#syncListeners();
-    this.#syncScrollLock();
+    this.#s.push(entry);
+    this.#syncOn();
+    this.#syncLock();
 
     if (!isServer && entry.trapFocus) {
       queueMicrotask(() => {
-        if (!this.#stack.includes(entry)) return;
+        if (!this.#s.includes(entry)) return;
         const tabbables = getTabbableElements(entry.content);
-        if (tabbables[0]) {
-          tabbables[0].focus();
-        } else {
-          entry.content.focus();
-        }
+        (tabbables[0] ?? entry.content).focus();
       });
     }
 
@@ -321,90 +301,76 @@ class OverlayManager {
    * overwriting `previouslyFocused`, or re-stealing focus.
    */
   update(id: string, patch: Partial<Omit<OverlayConfig, 'id'>>): void {
-    const idx = this.#stack.findIndex((e) => e.id === id);
+    const idx = this.#idx(id);
     if (idx === -1) return;
-    const current = this.#stack[idx]!;
-    this.#stack[idx] = { ...current, ...patch };
-    this.#syncScrollLock();
+    this.#s[idx] = { ...this.#s[idx]!, ...patch };
+    this.#syncLock();
   }
 
   /** Removes an overlay from the stack and optionally restores focus. */
   remove(id: string, restoreFocus = true): void {
-    const idx = this.#stack.findIndex((e) => e.id === id);
+    const idx = this.#idx(id);
     if (idx === -1) return;
-    const [removed] = this.#stack.splice(idx, 1);
-    this.#syncListeners();
-    this.#syncScrollLock();
+    const [removed] = this.#s.splice(idx, 1);
+    this.#syncOn();
+    this.#syncLock();
 
     if (
       restoreFocus &&
       removed &&
-      !removed.suppressFocusRestore &&
+      !removed.noRestore &&
       removed.restoreFocus &&
-      removed.previouslyFocused &&
-      removed.previouslyFocused.isConnected
+      removed.prev?.isConnected
     ) {
-      removed.previouslyFocused.focus();
+      removed.prev.focus();
     }
   }
 
   has(id: string): boolean {
-    return this.#stack.some((e) => e.id === id);
+    return this.#idx(id) !== -1;
   }
 
-  #syncListeners(): void {
+  #idx(id: string): number {
+    return this.#s.findIndex((e) => e.id === id);
+  }
+
+  #syncOn(): void {
+    const next = !isServer && this.#s.length > 0;
+    if (next === this.#on) return;
+    this.#on = next;
+    const fn = next ? document.addEventListener : document.removeEventListener;
+    fn.call(document, 'keydown', this.#onKey as EventListener, true);
+    fn.call(document, 'pointerdown', this.#onPtr as EventListener, true);
+  }
+
+  #syncLock(): void {
     if (isServer) return;
-    if (this.#stack.length > 0 && !this.#listening) {
-      this.#listening = true;
-      document.addEventListener('keydown', this.#onKeyDown, true);
-      document.addEventListener('pointerdown', this.#onPointerDown, true);
-    } else if (this.#stack.length === 0 && this.#listening) {
-      this.#listening = false;
-      document.removeEventListener('keydown', this.#onKeyDown, true);
-      document.removeEventListener('pointerdown', this.#onPointerDown, true);
-    }
-  }
-
-  #syncScrollLock(): void {
-    if (isServer) return;
-    const shouldLock = this.#stack.some((e) => e.lockScroll);
-    if (shouldLock && !this.#scrollLock) this.#lockScroll();
-    else if (!shouldLock && this.#scrollLock) this.#unlockScroll();
-  }
-
-  #lockScroll(): void {
+    const shouldLock = this.#s.some((e) => e.lockScroll);
     const { body, documentElement: root } = document;
-    if (!body) return;
-    // Hiding the page scrollbar widens the viewport; pad the body so content doesn't shift.
-    // With `scrollbar-gutter: stable` the gutter stays reserved and nothing shifts.
-    const gutter = getComputedStyle(root).getPropertyValue('scrollbar-gutter');
-    const gap = gutter.includes('stable') ? 0 : Math.max(0, window.innerWidth - root.clientWidth);
-    this.#scrollLock = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
-    if (gap > 0) {
-      const padding = Number.parseFloat(getComputedStyle(body).paddingRight) || 0;
-      body.style.paddingRight = `${padding + gap}px`;
+    if (shouldLock && !this.#lock && body) {
+      const gap = getComputedStyle(root).getPropertyValue('scrollbar-gutter').includes('stable')
+        ? 0
+        : Math.max(0, window.innerWidth - root.clientWidth);
+      this.#lock = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
+      if (gap > 0) {
+        body.style.paddingRight = `${(Number.parseFloat(getComputedStyle(body).paddingRight) || 0) + gap}px`;
+      }
+      root.style.setProperty('--k-scrollbar-width', `${gap}px`);
+      body.style.overflow = 'hidden';
+    } else if (!shouldLock && this.#lock) {
+      const saved = this.#lock;
+      this.#lock = null;
+      body.style.overflow = saved.overflow;
+      body.style.paddingRight = saved.paddingRight;
+      root.style.removeProperty('--k-scrollbar-width');
     }
-    // Lets fixed-position UI compensate too, e.g. `right: var(--k-scrollbar-width, 0px)`.
-    root.style.setProperty('--k-scrollbar-width', `${gap}px`);
-    body.style.overflow = 'hidden';
   }
 
-  #unlockScroll(): void {
-    const saved = this.#scrollLock;
-    this.#scrollLock = null;
-    if (!saved) return;
-    document.body.style.overflow = saved.overflow;
-    document.body.style.paddingRight = saved.paddingRight;
-    document.documentElement.style.removeProperty('--k-scrollbar-width');
-  }
-
-  #onKeyDown = (event: KeyboardEvent): void => {
-    const top = this.#stack[this.#stack.length - 1];
-    // Escape/Tab during IME composition belong to the input method, not the overlay.
+  #onKey = (event: KeyboardEvent): void => {
+    const top = this.#s.at(-1);
     if (!top || isComposing(event)) return;
 
     if (event.key === 'Escape') {
-      // Only claim Escape when it closes something; otherwise the page should still see it.
       if (top.closeOnEscape === false || !top.onRequestClose) return;
       event.preventDefault();
       event.stopPropagation();
@@ -414,39 +380,32 @@ class OverlayManager {
 
     if (event.key === 'Tab' && top.trapFocus) {
       const tabbables = getTabbableElements(top.content);
-      if (tabbables.length === 0) {
+      if (!tabbables.length) {
         event.preventDefault();
         top.content.focus();
         return;
       }
       const first = tabbables[0]!;
-      const last = tabbables[tabbables.length - 1]!;
+      const last = tabbables.at(-1)!;
       const active = getActiveElement();
-
-      if (event.shiftKey) {
-        if (active === first || !tabbables.includes(active as HTMLElement)) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (active === last || !tabbables.includes(active as HTMLElement)) {
-          event.preventDefault();
-          first.focus();
-        }
+      const edge = event.shiftKey ? first : last;
+      const wrap = event.shiftKey ? last : first;
+      if (active === edge || !tabbables.includes(active as HTMLElement)) {
+        event.preventDefault();
+        wrap.focus();
       }
     }
   };
 
-  #onPointerDown = (event: PointerEvent): void => {
-    const top = this.#stack[this.#stack.length - 1];
+  #onPtr = (event: PointerEvent): void => {
+    const top = this.#s.at(-1);
     if (!top || top.closeOnOutsideClick === false) return;
 
     const path = event.composedPath();
     if (path.includes(top.content)) return;
     if (top.trigger && path.includes(top.trigger)) return;
 
-    // Outside click: let focus land on the user's clicked target instead of pulling it back.
-    top.suppressFocusRestore = !top.trapFocus;
+    top.noRestore = !top.trapFocus;
     top.onRequestClose?.('outside-click');
   };
 }
@@ -459,9 +418,6 @@ class OverlayManager {
  */
 const OVERLAY_MANAGER_KEY = Symbol.for('kerno.overlay-manager.v1');
 
-function sharedOverlayManager(): OverlayManager {
-  const registry = globalThis as unknown as Record<symbol, OverlayManager | undefined>;
-  return (registry[OVERLAY_MANAGER_KEY] ??= new OverlayManager());
-}
-
-export const overlayManager: OverlayManager = sharedOverlayManager();
+export const overlayManager: OverlayManager = ((
+  globalThis as unknown as Record<symbol, OverlayManager | undefined>
+)[OVERLAY_MANAGER_KEY] ??= new OverlayManager());

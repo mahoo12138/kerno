@@ -7,7 +7,13 @@ import {
   type ExtraCSSInput,
   type PropertyValues,
 } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import {
+  createCheckButton,
+  filterAndSortRows,
+  nextSortState,
+  resolveRowKey,
+  type KeyedRow,
+} from '../_shared/data-collection.js';
 import { tableStyles } from './table.styles.js';
 
 export type SortDirection = 'asc' | 'desc' | null;
@@ -70,16 +76,30 @@ export class KTable<
 
   #thead!: HTMLTableSectionElement;
   #tbody!: HTMLTableSectionElement;
+  #visible: KeyedRow<T>[] = [];
 
   /** Returns the currently selected row objects. */
   get selectedRows(): T[] {
     const selected = new Set(this.selectedKeys);
-    return this.data.filter((row, idx) => selected.has(this.#keyOf(row, idx)));
+    return this.data.filter((row, idx) => selected.has(resolveRowKey(row, idx, this.rowKey)));
   }
 
   protected override setup(): void {
     this.#thead = this.renderRoot.querySelector('thead') as HTMLTableSectionElement;
     this.#tbody = this.renderRoot.querySelector('tbody') as HTMLTableSectionElement;
+
+    this.#tbody.addEventListener('click', (event) => {
+      const btn = (event.target as Element | null)?.closest<HTMLButtonElement>('.check-btn');
+      if (!btn || !this.#tbody.contains(btn)) return;
+      event.stopPropagation();
+      const tr = btn.closest('tr');
+      const key = tr?.dataset.rowKey;
+      if (key === undefined) return;
+      const next = new Set(this.selectedKeys);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      this.#commitSelection([...next]);
+    });
   }
 
   protected override update(changed: PropertyValues): void {
@@ -93,69 +113,19 @@ export class KTable<
         this.cellStyles,
       );
     }
-    const rows = this.#visibleRows();
-    this.#renderHead(rows);
-    this.#renderBody(rows);
+    this.#visible = filterAndSortRows(
+      this.data,
+      this.columns,
+      this.rowKey,
+      this.filter,
+      this.sortKey,
+      this.sortDirection,
+    );
+    this.#renderHead(this.#visible);
+    this.#renderBody(this.#visible);
   }
 
-  #keyOf(row: T, fallbackIndex: number): string {
-    const k = this.rowKey && row[this.rowKey];
-    return k != null && String(k) !== '' ? String(k) : String(fallbackIndex);
-  }
-
-  #visibleRows(): { row: T; key: string }[] {
-    const q = this.filter.trim().toLowerCase();
-    const mapped = this.data.map((row, idx) => ({ row, key: this.#keyOf(row, idx) }));
-
-    const filtered = !q
-      ? mapped
-      : mapped.filter(({ row }) =>
-          this.columns.some((col) => {
-            const v = row[col.key];
-            return v != null && String(v).toLowerCase().includes(q);
-          }),
-        );
-
-    if (!this.sortKey || !this.sortDirection) return filtered;
-    const key = this.sortKey;
-    const dir = this.sortDirection === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      const va = a.row[key];
-      const vb = b.row[key];
-      if (va === vb) return 0;
-      if (va == null) return 1;
-      if (vb == null) return -1;
-      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-      return String(va).localeCompare(String(vb)) * dir;
-    });
-  }
-
-  #makeCheckbox(
-    state: 'true' | 'false' | 'mixed',
-    label: string,
-    onClick: () => void,
-  ): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'check-btn';
-    btn.setAttribute('role', 'checkbox');
-    btn.setAttribute('aria-checked', state);
-    btn.setAttribute('aria-label', label);
-    btn.innerHTML =
-      state === 'mixed'
-        ? `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('minus') ?? ''}</svg>`
-        : state === 'true'
-          ? `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('check') ?? ''}</svg>`
-          : '';
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onClick();
-    });
-    return btn;
-  }
-
-  #renderHead(visible: { row: T; key: string }[]): void {
-    this.#thead.innerHTML = '';
+  #renderHead(visible: readonly KeyedRow<T>[]): void {
     const tr = document.createElement('tr');
 
     if (this.selectable) {
@@ -166,17 +136,18 @@ export class KTable<
       const allSelected = visible.length > 0 && selectedVisible === visible.length;
       const someSelected = selectedVisible > 0 && !allSelected;
       const checkState = allSelected ? 'true' : someSelected ? 'mixed' : 'false';
-      th.append(
-        this.#makeCheckbox(checkState, this.#localize.term('selectAllRows'), () => {
-          const next = new Set(this.selectedKeys);
-          if (allSelected) {
-            for (const v of visible) next.delete(v.key);
-          } else {
-            for (const v of visible) next.add(v.key);
-          }
-          this.#commitSelection([...next]);
-        }),
-      );
+      const btn = createCheckButton(checkState, this.#localize.term('selectAllRows'));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = new Set(this.selectedKeys);
+        if (allSelected) {
+          for (const v of visible) next.delete(v.key);
+        } else {
+          for (const v of visible) next.add(v.key);
+        }
+        this.#commitSelection([...next]);
+      });
+      th.append(btn);
       tr.append(th);
     }
 
@@ -209,11 +180,10 @@ export class KTable<
       }
       tr.append(th);
     }
-    this.#thead.append(tr);
+    this.#thead.replaceChildren(tr);
   }
 
-  #renderBody(rows: { row: T; key: string }[]): void {
-    this.#tbody.innerHTML = '';
+  #renderBody(rows: readonly KeyedRow<T>[]): void {
     const totalCols = Math.max(1, this.columns.length + (this.selectable ? 1 : 0));
     if (rows.length === 0) {
       const tr = document.createElement('tr');
@@ -222,28 +192,27 @@ export class KTable<
       td.className = 'empty';
       td.textContent = this.emptyText || this.#localize.term('noRecords');
       tr.append(td);
-      this.#tbody.append(tr);
+      this.#tbody.replaceChildren(tr);
       return;
     }
 
     const selected = new Set(this.selectedKeys);
+    const frag = document.createDocumentFragment();
 
     rows.forEach(({ row, key }, rowIndex) => {
       const tr = document.createElement('tr');
+      tr.dataset.rowKey = key;
       const isSelected = this.selectable && selected.has(key);
       if (isSelected) tr.classList.add('selected');
 
       if (this.selectable) {
         const td = document.createElement('td');
         td.className = 'select-col';
-        const rowLabel = this.#localize.term('selectRow', String(rowIndex + 1));
         td.append(
-          this.#makeCheckbox(isSelected ? 'true' : 'false', rowLabel, () => {
-            const next = new Set(this.selectedKeys);
-            if (next.has(key)) next.delete(key);
-            else next.add(key);
-            this.#commitSelection([...next]);
-          }),
+          createCheckButton(
+            isSelected ? 'true' : 'false',
+            this.#localize.term('selectRow', String(rowIndex + 1)),
+          ),
         );
         tr.append(td);
       }
@@ -261,8 +230,10 @@ export class KTable<
         }
         tr.append(td);
       }
-      this.#tbody.append(tr);
+      frag.append(tr);
     });
+
+    this.#tbody.replaceChildren(frag);
   }
 
   #commitSelection(nextKeys: string[]): void {
@@ -274,17 +245,9 @@ export class KTable<
   }
 
   #toggleSort(key: string): void {
-    if (this.sortKey !== key) {
-      this.sortKey = key;
-      this.sortDirection = 'asc';
-    } else if (this.sortDirection === 'asc') {
-      this.sortDirection = 'desc';
-    } else if (this.sortDirection === 'desc') {
-      this.sortDirection = null;
-      this.sortKey = '';
-    } else {
-      this.sortDirection = 'asc';
-    }
+    const next = nextSortState(this.sortKey, this.sortDirection, key);
+    this.sortKey = next.key;
+    this.sortDirection = next.direction;
     emit<TableSortChangeDetail>(this, 'k-sort-change', {
       key: this.sortKey,
       direction: this.sortDirection,

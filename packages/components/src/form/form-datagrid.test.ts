@@ -165,4 +165,67 @@ describe('<k-data-grid>', () => {
     await grid.updateComplete;
     expect(grid.shadowRoot!.querySelector<HTMLElement>('.empty')!.hidden).toBe(false);
   });
+
+  it('reuses pooled row DOM nodes across virtual scroll frames and preserves header/row identity on selection', async () => {
+    document.body.innerHTML =
+      '<k-data-grid selectable row-height="40" overscan="2" style="--k-data-grid-height: 160px"></k-data-grid>';
+    const grid = document.querySelector('k-data-grid') as KDataGrid;
+    grid.columns = [
+      { key: 'id', title: 'ID', width: 80, sortable: true },
+      { key: 'name', title: 'Service' },
+    ];
+    grid.data = Array.from({ length: 200 }, (_, i) => ({
+      id: i + 1,
+      name: `svc-${i + 1}`,
+    }));
+    await grid.updateComplete;
+
+    const viewport = grid.shadowRoot!.querySelector<HTMLDivElement>('.viewport')!;
+    const initialRows = [...grid.shadowRoot!.querySelectorAll<HTMLDivElement>('.body .row')];
+    const rowByIdxBefore = new Map(
+      initialRows.map((el) => [Number(el.dataset.rowIndex), el] as const),
+    );
+    const initialNodeSet = new Set(initialRows);
+    const headerThBefore = grid.shadowRoot!.querySelector('.header .th')!;
+
+    // Scroll down by 3 rows (120px): overlapping visible rows keep the exact same DOM node,
+    // and newly entering rows recycle the departing row elements with zero new allocations.
+    viewport.scrollTop = 120;
+    viewport.dispatchEvent(new Event('scroll'));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const afterDownRows = [...grid.shadowRoot!.querySelectorAll<HTMLDivElement>('.body .row')];
+    const indicesAfterDown = afterDownRows.map((el) => Number(el.dataset.rowIndex));
+    // Verify ascending DOM order
+    expect(indicesAfterDown).toEqual([...indicesAfterDown].sort((a, b) => a - b));
+
+    for (const rowEl of afterDownRows) {
+      const idx = Number(rowEl.dataset.rowIndex);
+      if (rowByIdxBefore.has(idx)) {
+        // Overlapping row: untouched DOM node identity
+        expect(rowEl).toBe(rowByIdxBefore.get(idx));
+      }
+    }
+
+    // Once pool reaches steady-state capacity, scrolling further allocates zero new .row nodes
+    const steadyPool = new Set(afterDownRows);
+    viewport.scrollTop = 240;
+    viewport.dispatchEvent(new Event('scroll'));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const afterSecondScroll = [...grid.shadowRoot!.querySelectorAll<HTMLDivElement>('.body .row')];
+    expect(afterSecondScroll.length).toBe(steadyPool.size);
+    for (const rowEl of afterSecondScroll) {
+      expect(steadyPool.has(rowEl)).toBe(true);
+    }
+
+    // Toggling selection updates checkboxes & classes in place without rebuilding header or rows
+    const targetRow = afterSecondScroll[0]!;
+    targetRow.querySelector<HTMLButtonElement>('.check-btn')!.click();
+    await grid.updateComplete;
+    expect(targetRow.classList.contains('selected')).toBe(true);
+    expect(grid.shadowRoot!.querySelector('.header .th')).toBe(headerThBefore);
+    expect(grid.shadowRoot!.querySelectorAll('.body .row')[0]).toBe(targetRow);
+    expect(initialNodeSet.size).toBeGreaterThan(0);
+  });
 });

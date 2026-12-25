@@ -72,34 +72,86 @@ export function getPropertyDeclarations(ctor: object): ReadonlyMap<string, Prope
 
 export const defaultConverter: Required<AttributeConverter> = {
   fromAttribute(value, type) {
-    switch (type) {
-      case Boolean:
-        return value !== null;
-      case Number:
-        return value === null ? null : Number(value);
-      case Object:
-      case Array:
-        if (value === null) return null;
-        try {
-          return JSON.parse(value) as unknown;
-        } catch {
-          return null;
-        }
-      default:
-        return value;
+    if (type === Boolean) return value !== null;
+    if (value === null) return null;
+    if (type === Number) return Number(value);
+    if (type === Object || type === Array) {
+      try {
+        return JSON.parse(value) as unknown;
+      } catch {
+        return null;
+      }
     }
+    return value;
   },
   toAttribute(value, type) {
-    switch (type) {
-      case Boolean:
-        return value ? '' : null;
-      case Object:
-      case Array:
-        return value == null ? null : JSON.stringify(value);
-      default:
-        return value == null ? null : String(value);
-    }
+    return type === Boolean
+      ? value
+        ? ''
+        : null
+      : value == null
+        ? null
+        : type === Object || type === Array
+          ? JSON.stringify(value)
+          : String(value);
   },
 };
 
 export const notEqual = (value: unknown, old: unknown): boolean => !Object.is(value, old);
+
+const VALUES = Symbol('kerno.values');
+
+export type PropertySpecMap<T> = {
+  readonly [K in keyof T]?: readonly [
+    defaultValue: T[K],
+    options?: PropertyOptions<T[K]>,
+    isState?: boolean,
+  ];
+};
+
+/**
+ * Installs reactive prototype accessors and metadata declarations on `ctor`
+ * without TC39 decorator runtime helpers (`tslib`).
+ */
+export function installProperties<
+  T extends { requestUpdate(name?: PropertyKey, oldValue?: unknown): void },
+>(ctor: { readonly prototype: T }, specs: PropertySpecMap<T>): void {
+  const metaKey = Symbol.metadata;
+  const rec = ctor as unknown as Record<symbol, DecoratorMetadataObject | null>;
+  const meta = (
+    Object.hasOwn(ctor, metaKey) && rec[metaKey]
+      ? rec[metaKey]
+      : Object.create(
+          (Object.getPrototypeOf(ctor) as Record<symbol, DecoratorMetadataObject | null>)?.[
+            metaKey
+          ] ?? null,
+        )
+  ) as DecoratorMetadataObject;
+  rec[metaKey] = meta;
+
+  for (const [key, spec] of Object.entries(specs) as [
+    string,
+    readonly [unknown, PropertyOptions?, boolean?],
+  ][]) {
+    if (!spec) continue;
+    const [defaultValue, options = {}, isState = false] = spec;
+    declareProperty(meta, key, options, isState);
+    if (key.startsWith('#')) continue;
+    const hasChanged = options.hasChanged ?? notEqual;
+    Object.defineProperty(ctor.prototype, key, {
+      configurable: true,
+      enumerable: true,
+      get(this: T & { [VALUES]?: Record<string, unknown> }) {
+        const store = this[VALUES];
+        return store && key in store ? store[key] : defaultValue;
+      },
+      set(this: T & { [VALUES]?: Record<string, unknown> }, value: unknown) {
+        const store = (this[VALUES] ??= {});
+        const old = key in store ? store[key] : defaultValue;
+        if (!hasChanged(value, old)) return;
+        store[key] = value;
+        this.requestUpdate(key, old);
+      },
+    });
+  }
+}

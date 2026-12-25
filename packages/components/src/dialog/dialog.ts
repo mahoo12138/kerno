@@ -3,11 +3,11 @@ import {
   KernoElement,
   LocalizeController,
   emit,
-  prop,
+  installProperties,
   setLabels,
   type PropertyValues,
 } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { dialogStyles } from './dialog.styles.js';
 import { NativeDialogController } from './native-dialog.js';
 
@@ -53,17 +53,27 @@ export interface DialogRequestCloseDetail {
  */
 export class KDialog extends KernoElement {
   static override styles = dialogStyles;
+  static override observeAriaAttributes = true;
   static override template = /* html */ `<dialog part="panel" class="panel"><header part="header" class="header"><h2 part="title" class="title" id="title"><slot name="header"></slot><span class="title-fallback"></span></h2><button part="close-button" class="close-btn" type="button" aria-label="Close"></button></header><div part="body" class="body"><slot></slot></div><footer part="footer" class="footer"><slot name="footer"></slot></footer></dialog>`;
   readonly #localize = new LocalizeController(this);
 
-  @prop({ type: Boolean, reflect: true }) accessor open = false;
-  @prop({ reflect: true }) accessor label = '';
-  @prop({ type: Boolean, reflect: true }) accessor modal = true;
-  @prop({ type: Boolean, attribute: 'close-on-escape', reflect: true })
-  accessor closeOnEscape = true;
-  @prop({ type: Boolean, attribute: 'close-on-backdrop', reflect: true })
-  accessor closeOnBackdrop = true;
-  @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
+  declare open: boolean;
+  declare label: string;
+  declare modal: boolean;
+  declare closeOnEscape: boolean;
+  declare closeOnBackdrop: boolean;
+  declare acrylic: boolean;
+
+  static {
+    installProperties(this, {
+      open: [false, { type: Boolean, reflect: true }],
+      label: ['', { reflect: true }],
+      modal: [true, { type: Boolean, reflect: true }],
+      closeOnEscape: [true, { type: Boolean, attribute: 'close-on-escape', reflect: true }],
+      closeOnBackdrop: [true, { type: Boolean, attribute: 'close-on-backdrop', reflect: true }],
+      acrylic: [false, { type: Boolean, reflect: true }],
+    });
+  }
 
   #panel!: HTMLDialogElement;
   #titleFallback!: HTMLSpanElement;
@@ -103,7 +113,7 @@ export class KDialog extends KernoElement {
     this.#headerSlot = this.renderRoot.querySelector('slot[name="header"]') as HTMLSlotElement;
     const closeBtn = this.renderRoot.querySelector('.close-btn') as HTMLButtonElement;
 
-    closeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(closeBtn, 'close');
     closeBtn.addEventListener('click', () => this.#requestClose('close-button'));
 
     this.#headerSlot.addEventListener('slotchange', () => {

@@ -2,13 +2,20 @@ import {
   KernoElement,
   LocalizeController,
   emit,
+  installProperties,
   isServer,
-  prop,
   setExtraStyles,
   type ExtraCSSInput,
   type PropertyValues,
 } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import {
+  createCheckButton,
+  filterAndSortRows,
+  nextSortState,
+  resolveRowKey,
+  syncCheckButton,
+  type KeyedRow,
+} from '../_shared/data-collection.js';
 import { dataGridStyles } from './data-grid.styles.js';
 import { computeVirtualWindow, type VirtualWindow } from './virtual.js';
 
@@ -37,10 +44,16 @@ export interface DataGridRowClickDetail<T = Record<string, unknown>> {
   index: number;
 }
 
+interface PooledRow {
+  readonly el: HTMLDivElement;
+  readonly checkBtn: HTMLButtonElement | null;
+  readonly cells: readonly HTMLDivElement[];
+}
+
 /**
  * High-performance virtualized data grid supporting 10,000+ rows at 60fps,
- * pointer column resizing, sorting, live global filtering, multi-row checkbox
- * selection, and custom cell renderers.
+ * zero-allocation DOM row pooling, pointer column resizing, sorting, live
+ * global filtering, multi-row checkbox selection, and custom cell renderers.
  *
  * @tag k-data-grid
  *
@@ -61,22 +74,40 @@ export class KDataGrid<
   static override template = /* html */ `<div part="viewport" class="viewport" role="grid"><div part="header" class="header" role="row"></div><div part="body" class="body" role="rowgroup"></div><div class="empty" hidden></div></div><div part="footer" class="footer"><span class="footer-stats"></span><span class="footer-virtual"></span></div>`;
   readonly #localize = new LocalizeController(this);
 
-  @prop({ attribute: false }) accessor columns: readonly DataGridColumn<T>[] = [];
-  @prop({ attribute: false }) accessor data: readonly T[] = [];
-  @prop({ type: Number, attribute: 'row-height', reflect: true }) accessor rowHeight = 40;
-  @prop({ type: Number, reflect: true }) accessor overscan = 6;
-  @prop({ type: Boolean, reflect: true }) accessor selectable = false;
-  @prop({ reflect: true, attribute: 'row-key' }) accessor rowKey = 'id';
-  @prop({ attribute: false }) accessor selectedKeys: readonly string[] = [];
-  @prop({ reflect: true }) accessor filter = '';
-  @prop({ reflect: true, attribute: 'sort-key' }) accessor sortKey = '';
-  @prop({ reflect: true, attribute: 'sort-direction' })
-  accessor sortDirection: DataGridSortDirection = null;
-  @prop({ type: Boolean, reflect: true }) accessor striped = true;
-  @prop({ type: Boolean, attribute: 'show-footer', reflect: true }) accessor showFooter = true;
-  @prop({ reflect: true, attribute: 'empty-text' }) accessor emptyText = '';
+  declare columns: readonly DataGridColumn<T>[];
+  declare data: readonly T[];
+  declare rowHeight: number;
+  declare overscan: number;
+  declare selectable: boolean;
+  declare rowKey: string;
+  declare selectedKeys: readonly string[];
+  declare filter: string;
+  declare sortKey: string;
+  declare sortDirection: DataGridSortDirection;
+  declare striped: boolean;
+  declare showFooter: boolean;
+  declare emptyText: string;
   /** Optional stylesheets adopted into the shadow root for styling DOM nodes returned by `column.render`. */
-  @prop({ attribute: false }) accessor cellStyles: ExtraCSSInput | null = null;
+  declare cellStyles: ExtraCSSInput | null;
+
+  static {
+    installProperties(this, {
+      columns: [[], { attribute: false }],
+      data: [[], { attribute: false }],
+      rowHeight: [40, { type: Number, attribute: 'row-height', reflect: true }],
+      overscan: [6, { type: Number, reflect: true }],
+      selectable: [false, { type: Boolean, reflect: true }],
+      rowKey: ['id', { reflect: true, attribute: 'row-key' }],
+      selectedKeys: [[], { attribute: false }],
+      filter: ['', { reflect: true }],
+      sortKey: ['', { reflect: true, attribute: 'sort-key' }],
+      sortDirection: [null, { reflect: true, attribute: 'sort-direction' }],
+      striped: [true, { type: Boolean, reflect: true }],
+      showFooter: [true, { type: Boolean, attribute: 'show-footer', reflect: true }],
+      emptyText: ['', { reflect: true, attribute: 'empty-text' }],
+      cellStyles: [null, { attribute: false }],
+    });
+  }
 
   #viewport!: HTMLDivElement;
   #header!: HTMLDivElement;
@@ -85,9 +116,14 @@ export class KDataGrid<
   #footer!: HTMLDivElement;
   #footerStats!: HTMLSpanElement;
   #footerVirtual!: HTMLSpanElement;
+  #headerCheckBtn: HTMLButtonElement | null = null;
 
   #colWidths = new Map<string, number>();
-  #processed: { row: T; key: string }[] = [];
+  #processed: KeyedRow<T>[] = [];
+  #activeRows = new Map<number, PooledRow>();
+  #idlePool: PooledRow[] = [];
+  #poolSchema = '';
+  #headerBuilt = false;
   #lastWindow: VirtualWindow = { startIndex: -1, endIndex: -1, totalHeight: 0, renderedCount: 0 };
   #scrollRaf = 0;
   #ro: ResizeObserver | null = null;
@@ -99,13 +135,13 @@ export class KDataGrid<
 
   get selectedRows(): T[] {
     const sel = new Set(this.selectedKeys);
-    return this.data.filter((row, i) => sel.has(this.#keyOf(row, i)));
+    return this.data.filter((row, i) => sel.has(resolveRowKey(row, i, this.rowKey)));
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     if (!isServer && typeof ResizeObserver === 'function' && this.#viewport && !this.#ro) {
-      this.#ro = new ResizeObserver(() => this.#renderVirtualSlice(true));
+      this.#ro = new ResizeObserver(() => this.#renderVirtualSlice(false));
       this.#ro.observe(this.#viewport);
     }
   }
@@ -139,8 +175,33 @@ export class KDataGrid<
       { passive: true },
     );
 
+    // Single delegated listener handles both row selection checkboxes and row clicks.
+    this.#body.addEventListener('click', (event) => {
+      const target = event.target as Element | null;
+      const rowEl = target?.closest<HTMLElement>('.row');
+      if (!rowEl || !this.#body.contains(rowEl)) return;
+      const index = Number(rowEl.dataset.rowIndex);
+      const entry = this.#processed[index];
+      if (!entry) return;
+
+      const checkBtn = target?.closest('.check-btn');
+      if (checkBtn && rowEl.contains(checkBtn)) {
+        const next = new Set(this.selectedKeys);
+        if (next.has(entry.key)) next.delete(entry.key);
+        else next.add(entry.key);
+        this.#commitSelection([...next]);
+        return;
+      }
+
+      emit<DataGridRowClickDetail<T>>(this, 'k-row-click', {
+        row: entry.row,
+        key: entry.key,
+        index,
+      });
+    });
+
     if (!isServer && typeof ResizeObserver === 'function') {
-      this.#ro = new ResizeObserver(() => this.#renderVirtualSlice(true));
+      this.#ro = new ResizeObserver(() => this.#renderVirtualSlice(false));
       this.#ro.observe(this.#viewport);
     }
   }
@@ -156,56 +217,78 @@ export class KDataGrid<
         this.cellStyles,
       );
     }
+
+    this.#footer.hidden = !this.showFooter;
+
+    // Fast path: selection/visual-flag-only mutations update existing header & pooled rows in place.
     if (
+      this.#headerBuilt &&
+      changed.size > 0 &&
+      [...changed.keys()].every(
+        (k) => k === 'selectedKeys' || k === 'striped' || k === 'showFooter' || k === 'cellStyles',
+      )
+    ) {
+      if (changed.has('selectedKeys')) {
+        const sel = new Set(this.selectedKeys);
+        this.#syncHeaderSelection(sel);
+        this.#syncActiveSelection(sel);
+      }
+      this.#syncFooter();
+      return;
+    }
+
+    const rowsChanged =
+      changed.size === 0 ||
       changed.has('data') ||
       changed.has('columns') ||
       changed.has('filter') ||
       changed.has('sortKey') ||
       changed.has('sortDirection') ||
-      changed.has('rowKey')
-    ) {
-      this.#processed = this.#computeRows();
+      changed.has('rowKey');
+
+    if (rowsChanged) {
+      this.#processed = filterAndSortRows(
+        this.data,
+        this.columns,
+        this.rowKey,
+        this.filter,
+        this.sortKey,
+        this.sortDirection,
+      );
       if (changed.has('filter') && this.#viewport) {
         this.#viewport.scrollTop = 0;
       }
     }
 
+    const nextSchema = `${this.selectable ? '1' : '0'}|${this.columns.map((c) => `${c.key}:${c.align ?? ''}`).join(',')}`;
+    if (nextSchema !== this.#poolSchema) {
+      this.#poolSchema = nextSchema;
+      this.#resetPool();
+    }
+
     this.#syncGridTemplate();
-    this.#renderHeader();
+
+    const headerStructureChanged =
+      !this.#headerBuilt ||
+      changed.size === 0 ||
+      changed.has('columns') ||
+      changed.has('selectable') ||
+      changed.has('sortKey') ||
+      changed.has('sortDirection');
+
+    if (headerStructureChanged) {
+      this.#renderHeader();
+    } else if (this.selectable) {
+      this.#syncHeaderSelection(new Set(this.selectedKeys));
+    }
+
     this.#renderVirtualSlice(true);
-    this.#footer.hidden = !this.showFooter;
   }
 
-  #keyOf(row: T, index: number): string {
-    const raw = this.rowKey && row[this.rowKey];
-    return raw != null && String(raw) !== '' ? String(raw) : String(index);
-  }
-
-  #computeRows(): { row: T; key: string }[] {
-    const q = this.filter.trim().toLowerCase();
-    const mapped = this.data.map((row, idx) => ({ row, key: this.#keyOf(row, idx) }));
-
-    const filtered = !q
-      ? mapped
-      : mapped.filter(({ row }) =>
-          this.columns.some((col) => {
-            const v = row[col.key];
-            return v != null && String(v).toLowerCase().includes(q);
-          }),
-        );
-
-    if (!this.sortKey || !this.sortDirection) return filtered;
-    const key = this.sortKey;
-    const dir = this.sortDirection === 'asc' ? 1 : -1;
-    return [...filtered].sort((a, b) => {
-      const va = a.row[key];
-      const vb = b.row[key];
-      if (va === vb) return 0;
-      if (va == null) return 1;
-      if (vb == null) return -1;
-      if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-      return String(va).localeCompare(String(vb)) * dir;
-    });
+  #resetPool(): void {
+    this.#activeRows.clear();
+    this.#idlePool.length = 0;
+    this.#body?.replaceChildren();
   }
 
   #syncGridTemplate(): void {
@@ -224,59 +307,69 @@ export class KDataGrid<
     this.#viewport.style.setProperty('--_grid-cols', parts.join(' ') || '1fr');
   }
 
-  #makeCheckbox(
-    state: 'true' | 'false' | 'mixed',
-    label: string,
-    onClick: () => void,
-  ): HTMLButtonElement {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'check-btn';
-    btn.setAttribute('role', 'checkbox');
-    btn.setAttribute('aria-checked', state);
-    btn.setAttribute('aria-label', label);
-    btn.innerHTML =
-      state === 'mixed'
-        ? `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('minus') ?? ''}</svg>`
-        : state === 'true'
-          ? `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('check') ?? ''}</svg>`
-          : '';
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onClick();
-    });
-    return btn;
+  #headerCheckState(sel: ReadonlySet<string>): 'true' | 'false' | 'mixed' {
+    if (this.#processed.length === 0) return 'false';
+    let selVisible = 0;
+    for (const item of this.#processed) {
+      if (sel.has(item.key)) selVisible++;
+    }
+    if (selVisible === 0) return 'false';
+    return selVisible === this.#processed.length ? 'true' : 'mixed';
+  }
+
+  #syncHeaderSelection(sel: ReadonlySet<string>): void {
+    if (!this.#headerCheckBtn) return;
+    syncCheckButton(
+      this.#headerCheckBtn,
+      this.#headerCheckState(sel),
+      this.#localize.term('selectAllRows'),
+    );
+  }
+
+  #syncActiveSelection(sel: ReadonlySet<string>): void {
+    if (!this.selectable) return;
+    for (const [idx, slot] of this.#activeRows) {
+      const entry = this.#processed[idx];
+      if (!entry) continue;
+      const isSelected = sel.has(entry.key);
+      slot.el.classList.toggle('selected', isSelected);
+      if (slot.checkBtn) {
+        syncCheckButton(
+          slot.checkBtn,
+          isSelected ? 'true' : 'false',
+          this.#localize.term('selectRow', String(idx + 1)),
+        );
+      }
+    }
   }
 
   #renderHeader(): void {
+    this.#headerBuilt = true;
+    this.#headerCheckBtn = null;
     const frag = document.createDocumentFragment();
 
     if (this.selectable) {
       const cell = document.createElement('div');
       cell.className = 'th select-cell';
       cell.setAttribute('role', 'columnheader');
-      const sel = new Set(this.selectedKeys);
-      let selVisible = 0;
-      for (const item of this.#processed) {
-        if (sel.has(item.key)) selVisible++;
-      }
-      const allSelected = this.#processed.length > 0 && selVisible === this.#processed.length;
-      const someSelected = selVisible > 0 && !allSelected;
-      cell.append(
-        this.#makeCheckbox(
-          allSelected ? 'true' : someSelected ? 'mixed' : 'false',
-          this.#localize.term('selectAllRows'),
-          () => {
-            const next = new Set(this.selectedKeys);
-            if (allSelected) {
-              for (const item of this.#processed) next.delete(item.key);
-            } else {
-              for (const item of this.#processed) next.add(item.key);
-            }
-            this.#commitSelection([...next]);
-          },
-        ),
+      const btn = createCheckButton(
+        this.#headerCheckState(new Set(this.selectedKeys)),
+        this.#localize.term('selectAllRows'),
       );
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = new Set(this.selectedKeys);
+        const allSelected =
+          this.#processed.length > 0 && this.#processed.every((item) => next.has(item.key));
+        if (allSelected) {
+          for (const item of this.#processed) next.delete(item.key);
+        } else {
+          for (const item of this.#processed) next.add(item.key);
+        }
+        this.#commitSelection([...next]);
+      });
+      this.#headerCheckBtn = btn;
+      cell.append(btn);
       frag.append(cell);
     }
 
@@ -354,6 +447,74 @@ export class KDataGrid<
     this.#header.replaceChildren(frag);
   }
 
+  #createRowSlot(): PooledRow {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'row';
+    rowEl.setAttribute('role', 'row');
+
+    let checkBtn: HTMLButtonElement | null = null;
+    if (this.selectable) {
+      const td = document.createElement('div');
+      td.className = 'td select-cell';
+      td.setAttribute('role', 'gridcell');
+      checkBtn = createCheckButton('false', '');
+      td.append(checkBtn);
+      rowEl.append(td);
+    }
+
+    const cells: HTMLDivElement[] = [];
+    for (const col of this.columns) {
+      const td = document.createElement('div');
+      td.className = 'td';
+      td.setAttribute('role', 'gridcell');
+      if (col.align === 'right') td.classList.add('align-right');
+      else if (col.align === 'center') td.classList.add('align-center');
+      rowEl.append(td);
+      cells.push(td);
+    }
+
+    return { el: rowEl, checkBtn, cells };
+  }
+
+  #populateRow(slot: PooledRow, index: number, rowH: number, sel: ReadonlySet<string>): void {
+    const entry = this.#processed[index]!;
+    const { el, checkBtn, cells } = slot;
+    el.setAttribute('aria-rowindex', String(index + 1));
+    el.dataset.rowIndex = String(index);
+    el.dataset.even = index % 2 === 1 ? 'true' : 'false';
+    el.style.height = `${rowH}px`;
+    el.style.transform = `translate3d(0, ${index * rowH}px, 0)`;
+
+    const isSelected = this.selectable && sel.has(entry.key);
+    el.classList.toggle('selected', isSelected);
+    if (checkBtn) {
+      syncCheckButton(
+        checkBtn,
+        isSelected ? 'true' : 'false',
+        this.#localize.term('selectRow', String(index + 1)),
+      );
+    }
+
+    for (let c = 0; c < this.columns.length; c++) {
+      const col = this.columns[c]!;
+      const td = cells[c]!;
+      const raw = entry.row[col.key];
+      if (col.render) {
+        const rendered = col.render(raw, entry.row, index);
+        if (rendered instanceof Node) {
+          td.replaceChildren(rendered);
+        } else {
+          td.textContent = String(rendered ?? '');
+        }
+      } else {
+        const text = raw == null ? '' : String(raw);
+        if (td.firstChild?.nodeType === Node.ELEMENT_NODE || td.textContent !== text) {
+          td.textContent = text;
+        }
+      }
+    }
+  }
+
   #renderVirtualSlice(force: boolean): void {
     const total = this.#processed.length;
     const rowH = Math.max(16, Math.floor(this.rowHeight) || 40);
@@ -369,12 +530,17 @@ export class KDataGrid<
       return;
     }
 
+    const prevStart = this.#lastWindow.startIndex;
     this.#lastWindow = win;
     this.#viewport.setAttribute('aria-rowcount', String(total));
 
     if (total === 0) {
       this.#body.style.height = '0px';
-      this.#body.innerHTML = '';
+      for (const slot of this.#activeRows.values()) {
+        slot.el.remove();
+        this.#idlePool.push(slot);
+      }
+      this.#activeRows.clear();
       this.#empty.hidden = false;
       this.#empty.textContent = this.emptyText || this.#localize.term('noFilteredRows');
       this.#syncFooter();
@@ -384,68 +550,46 @@ export class KDataGrid<
     this.#empty.hidden = true;
     this.#body.style.height = `${win.totalHeight}px`;
 
-    const sel = new Set(this.selectedKeys);
-    const frag = document.createDocumentFragment();
-
-    for (let i = win.startIndex; i < win.endIndex; i++) {
-      const entry = this.#processed[i]!;
-      const rowEl = document.createElement('div');
-      rowEl.className = 'row';
-      rowEl.setAttribute('role', 'row');
-      rowEl.setAttribute('aria-rowindex', String(i + 1));
-      rowEl.dataset.even = i % 2 === 1 ? 'true' : 'false';
-      rowEl.style.height = `${rowH}px`;
-      rowEl.style.transform = `translateY(${i * rowH}px)`;
-
-      const isSelected = this.selectable && sel.has(entry.key);
-      if (isSelected) rowEl.classList.add('selected');
-
-      rowEl.addEventListener('click', () => {
-        emit<DataGridRowClickDetail<T>>(this, 'k-row-click', {
-          row: entry.row,
-          key: entry.key,
-          index: i,
-        });
-      });
-
-      if (this.selectable) {
-        const td = document.createElement('div');
-        td.className = 'td select-cell';
-        td.setAttribute('role', 'gridcell');
-        const rowLabel = this.#localize.term('selectRow', String(i + 1));
-        td.append(
-          this.#makeCheckbox(isSelected ? 'true' : 'false', rowLabel, () => {
-            const next = new Set(this.selectedKeys);
-            if (next.has(entry.key)) next.delete(entry.key);
-            else next.add(entry.key);
-            this.#commitSelection([...next]);
-          }),
-        );
-        rowEl.append(td);
+    // Reclaim slots that scrolled outside [win.startIndex, win.endIndex).
+    const recycled: PooledRow[] = [];
+    for (const [idx, slot] of this.#activeRows) {
+      if (idx < win.startIndex || idx >= win.endIndex) {
+        this.#activeRows.delete(idx);
+        recycled.push(slot);
       }
-
-      for (const col of this.columns) {
-        const td = document.createElement('div');
-        td.className = 'td';
-        td.setAttribute('role', 'gridcell');
-        if (col.align === 'right') td.classList.add('align-right');
-        else if (col.align === 'center') td.classList.add('align-center');
-
-        const raw = entry.row[col.key];
-        if (col.render) {
-          const rendered = col.render(raw, entry.row, i);
-          if (rendered instanceof Node) td.append(rendered);
-          else td.textContent = String(rendered ?? '');
-        } else {
-          td.textContent = raw == null ? '' : String(raw);
-        }
-        rowEl.append(td);
-      }
-
-      frag.append(rowEl);
     }
 
-    this.#body.replaceChildren(frag);
+    const sel = new Set(this.selectedKeys);
+    // Reference node for prepending rows entering above the previous window in ascending DOM order.
+    const firstRetained =
+      prevStart >= win.startIndex && prevStart < win.endIndex
+        ? (this.#activeRows.get(prevStart)?.el ?? null)
+        : null;
+
+    for (let i = win.startIndex; i < win.endIndex; i++) {
+      const existing = this.#activeRows.get(i);
+      if (existing) {
+        if (force) this.#populateRow(existing, i, rowH, sel);
+        continue;
+      }
+
+      const slot = recycled.pop() ?? this.#idlePool.pop() ?? this.#createRowSlot();
+      this.#populateRow(slot, i, rowH, sel);
+      this.#activeRows.set(i, slot);
+
+      if (firstRetained && i < prevStart) {
+        this.#body.insertBefore(slot.el, firstRetained);
+      } else {
+        this.#body.append(slot.el);
+      }
+    }
+
+    // Detach any excess slots when the active window shrinks (e.g. end of dataset or filter).
+    for (const unused of recycled) {
+      unused.el.remove();
+      this.#idlePool.push(unused);
+    }
+
     this.#syncFooter();
   }
 
@@ -473,17 +617,9 @@ export class KDataGrid<
   }
 
   #toggleSort(key: string): void {
-    if (this.sortKey !== key) {
-      this.sortKey = key;
-      this.sortDirection = 'asc';
-    } else if (this.sortDirection === 'asc') {
-      this.sortDirection = 'desc';
-    } else if (this.sortDirection === 'desc') {
-      this.sortDirection = null;
-      this.sortKey = '';
-    } else {
-      this.sortDirection = 'asc';
-    }
+    const next = nextSortState(this.sortKey, this.sortDirection, key);
+    this.sortKey = next.key;
+    this.sortDirection = next.direction;
     emit(this, 'k-sort-change', { key: this.sortKey, direction: this.sortDirection });
   }
 }

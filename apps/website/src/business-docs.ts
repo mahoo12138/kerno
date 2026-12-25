@@ -1,4 +1,5 @@
-import type { KSegmentedControl, KSlider } from '@kerno/components';
+import type { KSegmentedControl } from '@kerno/components';
+import type { KSlider } from '@kerno/primitives';
 import type { KHealthGauge, KSleepStageBar } from '@kerno/business-health';
 import type { KPricingCard } from '@kerno/business-marketing';
 import type { ComponentDoc } from './component-docs.ts';
@@ -177,16 +178,29 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
       '一组定价卡中最多只将 1 张设为 featured，形成明确视觉锚点。',
       '配合 <k-segmented-control> 切换 monthly / annual，利用等宽数字消除金额跳动。',
     ],
-    donts: [
-      '不要在单张卡片内堆砌超过 6 条特性，超长对比请使用 <k-table> 承载。',
-    ],
+    donts: ['不要在单张卡片内堆砌超过 6 条特性，超长对比请使用 <k-table> 承载。'],
     props: [
       { name: 'plan', type: 'string', defaultVal: "'Pro'", desc: '方案名称' },
       { name: 'price', type: 'string', defaultVal: "'$29'", desc: '月付价格文案' },
       { name: 'annual-price', type: 'string', defaultVal: "''", desc: '年付价格文案' },
-      { name: 'billing', type: "'monthly' | 'annual'", defaultVal: "'monthly'", desc: '当前计费周期' },
-      { name: 'featured', type: 'boolean', defaultVal: 'false', desc: '推荐高亮态（elevation=3 + Accent 描边）' },
-      { name: 'shape', type: "'rounded' | 'chamfer' | 'scallop' | 'notch'", defaultVal: "'chamfer'", desc: '参数化几何形态' },
+      {
+        name: 'billing',
+        type: "'monthly' | 'annual'",
+        defaultVal: "'monthly'",
+        desc: '当前计费周期',
+      },
+      {
+        name: 'featured',
+        type: 'boolean',
+        defaultVal: 'false',
+        desc: '推荐高亮态（elevation=3 + Accent 描边）',
+      },
+      {
+        name: 'shape',
+        type: "'rounded' | 'chamfer' | 'scallop' | 'notch'",
+        defaultVal: "'chamfer'",
+        desc: '参数化几何形态',
+      },
     ],
     events: [
       { name: 'k-select', detail: '{ plan, billing, price }', desc: '点击主 CTA 按钮时触发' },
@@ -236,13 +250,21 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
       '用 col-span="2" 突出 1–2 个核心卖点，形成清晰的视觉主次。',
       '保持每格文案在 2 行以内，避免卡片高度失衡。',
     ],
-    donts: [
-      '不要在单屏内堆叠超过 6 张 Bento 卡片，以免焦点分散。',
-    ],
+    donts: ['不要在单屏内堆叠超过 6 张 Bento 卡片，以免焦点分散。'],
     props: [
-      { name: 'columns', type: 'number', defaultVal: '3', desc: '桌面端网格列数（<k-bento-grid>）' },
+      {
+        name: 'columns',
+        type: 'number',
+        defaultVal: '3',
+        desc: '桌面端网格列数（<k-bento-grid>）',
+      },
       { name: 'gap', type: 'string', defaultVal: "'16px'", desc: '网格间距' },
-      { name: 'col-span / row-span', type: 'number', defaultVal: '1', desc: '子项跨列/跨行数（<k-bento-item>）' },
+      {
+        name: 'col-span / row-span',
+        type: 'number',
+        defaultVal: '1',
+        desc: '子项跨列/跨行数（<k-bento-item>）',
+      },
       { name: 'acrylic', type: 'boolean', defaultVal: 'false', desc: '为单张卡片启用亚克力材质' },
     ],
     a11y: {
@@ -286,14 +308,17 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
       '主标题控制在 8–14 个中文字或 5–8 个英文单词内，充分发挥 Expressive 字轨张力。',
       'actions 插槽最多放 1 个主 CTA 与 1 个次级按钮。',
     ],
-    donts: [
-      '不要在 Hero 副标题里塞入大段技术细节。',
-    ],
+    donts: ['不要在 Hero 副标题里塞入大段技术细节。'],
     props: [
       { name: 'eyebrow', type: 'string', defaultVal: "''", desc: '顶部版本或定位徽章文案' },
       { name: 'heading', type: 'string', defaultVal: "''", desc: 'Display 主标题' },
       { name: 'description', type: 'string', defaultVal: "''", desc: '副标题描述' },
-      { name: 'align', type: "'center' | 'split'", defaultVal: "'center'", desc: '居中或左右分栏版式' },
+      {
+        name: 'align',
+        type: "'center' | 'split'",
+        defaultVal: "'center'",
+        desc: '居中或左右分栏版式',
+      },
       { name: 'acrylic', type: 'boolean', defaultVal: 'false', desc: '启用亚克力玻璃背景' },
     ],
     a11y: {
@@ -307,7 +332,8 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
     tag: '<k-changelog-item>',
     pkg: '@kerno/business-marketing',
     className: 'KChangelogItem',
-    summary: '结构化版本更新日志条目，内置语义变更徽章（New / Improved / Fixed / Breaking）与折叠支持。',
+    summary:
+      '结构化版本更新日志条目，内置语义变更徽章（New / Improved / Fixed / Breaking）与折叠支持。',
     guidance:
       '左侧固定展示等宽版本号与发布日期，右侧用 <k-surface> 承载变更详情；多条垂直堆叠即可构成完整的产品 Changelog 页面。',
     previewHtml: `
@@ -335,14 +361,17 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
       '使用一致的语义版本号（SemVer）与 ISO 日期（YYYY-MM-DD）。',
       '超长发版说明开启 collapsible，让读者快速扫览多个版本。',
     ],
-    donts: [
-      '不要将破坏性变更（breaking）误标为 improvement。',
-    ],
+    donts: ['不要将破坏性变更（breaking）误标为 improvement。'],
     props: [
       { name: 'version', type: 'string', defaultVal: "''", desc: '版本号（等宽字体）' },
       { name: 'date', type: 'string', defaultVal: "''", desc: '发布日期' },
       { name: 'title', type: 'string', defaultVal: "''", desc: '更新标题' },
-      { name: 'type', type: "'feature' | 'improvement' | 'fix' | 'breaking'", defaultVal: "'feature'", desc: '语义变更类型' },
+      {
+        name: 'type',
+        type: "'feature' | 'improvement' | 'fix' | 'breaking'",
+        defaultVal: "'feature'",
+        desc: '语义变更类型',
+      },
       { name: 'collapsible', type: 'boolean', defaultVal: 'false', desc: '是否允许折叠正文' },
     ],
     a11y: {
@@ -381,9 +410,7 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
       '整条公告保持单行简短，仅放置 1 个核心链接动作。',
       '监听 k-dismiss 记住用户的关闭偏好，避免重复打扰。',
     ],
-    donts: [
-      '不要同时在页面顶部叠放多条公告条。',
-    ],
+    donts: ['不要同时在页面顶部叠放多条公告条。'],
     props: [
       { name: 'badge', type: 'string', defaultVal: "''", desc: '前置胶囊徽章' },
       { name: 'message', type: 'string', defaultVal: "''", desc: '公告正文' },
@@ -454,14 +481,17 @@ export const BUSINESS_COMPONENT_DOCS: ComponentDoc[] = [
       '始终同时提供 unit 单位与 status-label 文字状态，避免仅用颜色区分正常/偏高。',
       'trend 传入 7–14 个采样点，趋势曲线视觉最清晰。',
     ],
-    donts: [
-      '不要省略单位或把多个无关体征强行塞进同一张卡片。',
-    ],
+    donts: ['不要省略单位或把多个无关体征强行塞进同一张卡片。'],
     props: [
       { name: 'label', type: 'string', defaultVal: "'Resting Heart Rate'", desc: '指标名称' },
       { name: 'value', type: 'string', defaultVal: "'62'", desc: '当前主读数' },
       { name: 'unit', type: 'string', defaultVal: "'bpm'", desc: '计量单位' },
-      { name: 'status', type: "'normal' | 'elevated' | 'low' | 'warning'", defaultVal: "'normal'", desc: '健康状态语义级别' },
+      {
+        name: 'status',
+        type: "'normal' | 'elevated' | 'low' | 'warning'",
+        defaultVal: "'normal'",
+        desc: '健康状态语义级别',
+      },
       { name: 'delta', type: 'string', defaultVal: "''", desc: '环比变化说明' },
       { name: 'trend', type: 'string', defaultVal: "'65,63,...'", desc: '逗号分隔的趋势采样点' },
     ],
@@ -498,19 +528,23 @@ el.rings = [
       '同心环数量建议控制在 2–3 层，确保每一环都有清晰辨识度。',
       '保留 show-legend，让色觉障碍用户也能通过数值与百分比读取进度。',
     ],
-    donts: [
-      '不要设置超过 4 层同心环，会导致内环过小难以识别。',
-    ],
+    donts: ['不要设置超过 4 层同心环，会导致内环过小难以识别。'],
     props: [
       { name: 'size', type: 'number', defaultVal: '148', desc: 'SVG 环形画布尺寸（px）' },
       { name: 'show-legend', type: 'boolean', defaultVal: 'true', desc: '是否展示右侧明细图例' },
-      { name: 'rings', type: 'ActivityRingItem[]', defaultVal: 'Move / Exercise / Stand', desc: '目标环配置数组（JS 属性）' },
+      {
+        name: 'rings',
+        type: 'ActivityRingItem[]',
+        defaultVal: 'Move / Exercise / Stand',
+        desc: '目标环配置数组（JS 属性）',
+      },
     ],
     events: [
       { name: 'k-ring-select', detail: '{ index, ring }', desc: '点击某一环或对应图例行时触发' },
     ],
     a11y: {
-      notes: '右侧图例完整呈现每个维度的当前值、目标值与完成百分比，悬停时高亮对应环并降低其他环透明度。',
+      notes:
+        '右侧图例完整呈现每个维度的当前值、目标值与完成百分比，悬停时高亮对应环并降低其他环透明度。',
       keys: [],
     },
   },
@@ -553,15 +587,21 @@ el.rings = [
   wake-time="07:05"
   score="88"
 ></k-sleep-stage-bar>`,
-    dos: [
-      '同时传入 bedtime 与 wake-time，帮助用户建立睡眠时间窗口上下文。',
-    ],
-    donts: [
-      '不要将 Awake 清醒时长计入有效睡眠总时长（组件已自动排除 awake）。',
-    ],
+    dos: ['同时传入 bedtime 与 wake-time，帮助用户建立睡眠时间窗口上下文。'],
+    donts: ['不要将 Awake 清醒时长计入有效睡眠总时长（组件已自动排除 awake）。'],
     props: [
-      { name: 'awake / rem / light / deep', type: 'number', defaultVal: '24 / 105 / 245 / 96', desc: '各睡眠阶段时长（分钟）' },
-      { name: 'bedtime / wake-time', type: 'string', defaultVal: "'23:15' / '07:05'", desc: '入睡与起床时间文案' },
+      {
+        name: 'awake / rem / light / deep',
+        type: 'number',
+        defaultVal: '24 / 105 / 245 / 96',
+        desc: '各睡眠阶段时长（分钟）',
+      },
+      {
+        name: 'bedtime / wake-time',
+        type: 'string',
+        defaultVal: "'23:15' / '07:05'",
+        desc: '入睡与起床时间文案',
+      },
       { name: 'score', type: 'number', defaultVal: '88', desc: '睡眠综合评分（设 0 隐藏）' },
     ],
     a11y: {
@@ -610,17 +650,34 @@ el.rings = [
       '在 subtitle 中写清剂量或时间节点（如“早餐后”），降低漏服概率。',
       '监听 k-toggle 事件持久化用户的打卡记录。',
     ],
-    donts: [
-      '历史归档视图请开启 readonly，避免误触修改过往记录。',
-    ],
+    donts: ['历史归档视图请开启 readonly，避免误触修改过往记录。'],
     props: [
-      { name: 'label', type: 'string', defaultVal: "'Vitamin D3 · 2000 IU'", desc: '习惯或药物名称' },
-      { name: 'subtitle', type: 'string', defaultVal: "'Daily after breakfast'", desc: '服用说明或目标提示' },
-      { name: 'days', type: 'string', defaultVal: "'1,1,1,0,1,1,0'", desc: '周一至周日 7 位打卡状态' },
+      {
+        name: 'label',
+        type: 'string',
+        defaultVal: "'Vitamin D3 · 2000 IU'",
+        desc: '习惯或药物名称',
+      },
+      {
+        name: 'subtitle',
+        type: 'string',
+        defaultVal: "'Daily after breakfast'",
+        desc: '服用说明或目标提示',
+      },
+      {
+        name: 'days',
+        type: 'string',
+        defaultVal: "'1,1,1,0,1,1,0'",
+        desc: '周一至周日 7 位打卡状态',
+      },
       { name: 'readonly', type: 'boolean', defaultVal: 'false', desc: '只读展示模式' },
     ],
     events: [
-      { name: 'k-toggle', detail: '{ index, day, completed, completedCount }', desc: '切换某天打卡状态时触发' },
+      {
+        name: 'k-toggle',
+        detail: '{ index, day, completed, completedCount }',
+        desc: '切换某天打卡状态时触发',
+      },
     ],
     a11y: {
       notes: '每日打卡按钮设置 aria-pressed 状态，完整支持 Tab 与 Space/Enter 键盘操作。',
@@ -669,12 +726,8 @@ el.rings = [
   low="3.9"
   high="6.1"
 ></k-health-gauge>`,
-    dos: [
-      '明确标注理想区间上下限（low / high），让非专业用户也能立刻看懂报告。',
-    ],
-    donts: [
-      '不要将 min / max 设得过于贴近 low / high，应为异常值留出可视化余量。',
-    ],
+    dos: ['明确标注理想区间上下限（low / high），让非专业用户也能立刻看懂报告。'],
+    donts: ['不要将 min / max 设得过于贴近 low / high，应为异常值留出可视化余量。'],
     props: [
       { name: 'label', type: 'string', defaultVal: "'Fasting Glucose'", desc: '指标名称' },
       { name: 'value', type: 'number', defaultVal: '5.1', desc: '当前实测数值' },
@@ -683,7 +736,8 @@ el.rings = [
       { name: 'low / high', type: 'number', defaultVal: '3.9 / 6.1', desc: '理想健康区间上下限' },
     ],
     a11y: {
-      notes: '轨道带有 role="meter" 及 aria-valuemin / aria-valuemax / aria-valuenow，且同步渲染文字状态徽章。',
+      notes:
+        '轨道带有 role="meter" 及 aria-valuemin / aria-valuemax / aria-valuenow，且同步渲染文字状态徽章。',
       keys: [],
     },
     mount: (root) => {

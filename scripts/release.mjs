@@ -13,6 +13,8 @@ const PUBLISH_PACKAGES = [
   'effects',
   'primitives',
   'components',
+  'tiles',
+  'charts',
   'business-marketing',
   'business-health',
 ];
@@ -259,7 +261,9 @@ function publishPackages(args) {
     publishArgs.push('--dry-run');
     console.log('\n🧪 Running pnpm publish --dry-run (pass --execute to publish to npm)...');
   } else {
-    console.log(`\n🚀 Publishing all 5 @kerno/* packages to npm (tag: ${distTag})...`);
+    console.log(
+      `\n🚀 Publishing all ${PUBLISH_PACKAGES.length} @kerno/* packages to npm (tag: ${distTag})...`,
+    );
   }
 
   run('pnpm', publishArgs);

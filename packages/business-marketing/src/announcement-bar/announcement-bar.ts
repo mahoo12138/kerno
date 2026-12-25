@@ -1,8 +1,37 @@
-import { KernoElement, css, define, emit, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import type { KSurface } from '@kerno/effects';
-import '@kerno/primitives/badge/define';
+import {
+  KernoElement,
+  LocalizeController,
+  css,
+  define,
+  emit,
+  prop,
+  setLabels,
+  type PropertyValues,
+} from '@kerno/core';
+import type { KSurface } from '@kerno/effects/surface';
 import { token } from '@kerno/tokens';
+
+function isSafeHref(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  if (
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('#') ||
+    trimmed.startsWith('./') ||
+    trimmed.startsWith('../')
+  ) {
+    return true;
+  }
+  try {
+    const base = typeof window !== 'undefined' ? window.location.origin : 'https://example.com';
+    const parsed = new URL(trimmed, base);
+    return (
+      parsed.protocol === 'http:' || parsed.protocol === 'https:' || parsed.protocol === 'mailto:'
+    );
+  } catch {
+    return false;
+  }
+}
 
 const announcementBarStyles = css`
   :host {
@@ -21,8 +50,9 @@ const announcementBarStyles = css`
     box-sizing: border-box;
   }
 
+  :host(:not([variant='neutral'])) .surface,
   :host([variant='accent']) .surface {
-    --k-surface-stroke: ${token('color.accent.default')};
+    --k-surface-border-color: ${token('color.accent.default')};
   }
 
   .inner {
@@ -93,12 +123,13 @@ export class KAnnouncementBar extends KernoElement {
     <k-surface part="surface" class="surface" shape="rounded" radius="0" elevation="1">
       <div part="inner" class="inner">
         <k-badge part="badge" class="badge" variant="accent" pill></k-badge>
-        <span part="message" class="message"><slot></slot></span>
+        <span part="message" class="message"><slot></slot><span class="message-fallback"></span></span>
         <button type="button" part="action" class="action" hidden></button>
-        <button type="button" part="close" class="close" aria-label="Dismiss announcement" hidden>✕</button>
+        <button type="button" part="close" class="close" aria-label="Dismiss" hidden>✕</button>
       </div>
     </k-surface>
   `;
+  readonly #localize = new LocalizeController(this);
 
   @prop({ reflect: true }) accessor badge = '';
   @prop({ reflect: true }) accessor message = '';
@@ -111,20 +142,33 @@ export class KAnnouncementBar extends KernoElement {
 
   #surface!: KSurface;
   #badgeEl!: HTMLElement;
-  #msgEl!: HTMLSpanElement;
+  #slotEl!: HTMLSlotElement;
+  #msgFallbackEl!: HTMLSpanElement;
   #actionEl!: HTMLButtonElement;
   #closeEl!: HTMLButtonElement;
 
   protected override setup(): void {
     this.#surface = this.renderRoot.querySelector('k-surface') as KSurface;
     this.#badgeEl = this.renderRoot.querySelector('.badge') as HTMLElement;
-    this.#msgEl = this.renderRoot.querySelector('.message') as HTMLSpanElement;
+    this.#slotEl = this.renderRoot.querySelector('slot') as HTMLSlotElement;
+    this.#msgFallbackEl = this.renderRoot.querySelector('.message-fallback') as HTMLSpanElement;
     this.#actionEl = this.renderRoot.querySelector('.action') as HTMLButtonElement;
     this.#closeEl = this.renderRoot.querySelector('.close') as HTMLButtonElement;
 
+    const syncSlot = (): void => {
+      const hasSlotted = this.#slotEl
+        .assignedNodes({ flatten: true })
+        .some((n) => n.nodeType === Node.ELEMENT_NODE || Boolean(n.textContent?.trim()));
+      this.#msgFallbackEl.hidden = hasSlotted;
+    };
+    this.#slotEl.addEventListener('slotchange', syncSlot);
+    syncSlot();
+
     this.#actionEl.addEventListener('click', () => {
       emit(this, 'k-action', { href: this.href, label: this.actionLabel });
-      if (this.href) window.open(this.href, '_blank', 'noopener,noreferrer');
+      if (isSafeHref(this.href)) {
+        window.open(this.href.trim(), '_blank', 'noopener,noreferrer');
+      }
     });
 
     this.#closeEl.addEventListener('click', () => {
@@ -134,12 +178,13 @@ export class KAnnouncementBar extends KernoElement {
   }
 
   protected override update(_changed: PropertyValues): void {
+    setLabels(this.renderRoot, [['.close', this.#localize.term('dismiss')]]);
     this.#surface.acrylic = this.acrylic;
     this.#badgeEl.textContent = this.badge;
     this.#badgeEl.hidden = !this.badge;
     this.#badgeEl.setAttribute('variant', this.variant === 'accent' ? 'accent' : 'neutral');
 
-    if (this.message) this.#msgEl.textContent = this.message;
+    this.#msgFallbackEl.textContent = this.message;
 
     this.#actionEl.textContent = this.actionLabel ? `${this.actionLabel} →` : '';
     this.#actionEl.hidden = !this.actionLabel;

@@ -271,9 +271,7 @@ export class KNav extends KernoElement {
 
   #onClick = (event: MouseEvent): void => {
     const path = event.composedPath();
-    const item = path.find(
-      (n): n is KNavItem => n instanceof KNavItem && findNavHost(n) === this,
-    );
+    const item = path.find((n): n is KNavItem => n instanceof KNavItem && findNavHost(n) === this);
     if (!item || item.disabled) return;
     this.value = item.value;
     this.#syncItems();
@@ -311,5 +309,3 @@ export class KNav extends KernoElement {
     }
   };
 }
-
-

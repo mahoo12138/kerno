@@ -1,6 +1,7 @@
 import { KernoElement, css, define, emit, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
 import { token } from '@kerno/tokens';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export interface ActivityRingItem {
   label: string;
@@ -48,7 +49,9 @@ const activityRingsStyles = css`
   }
 
   .ring-arc {
-    transition: stroke-dashoffset 280ms cubic-bezier(0.1, 0.9, 0.2, 1), opacity 140ms ease;
+    transition:
+      stroke-dashoffset ${token('motion.duration.normal')} ${token('motion.easing.decelerate')},
+      opacity ${token('motion.duration.fast')} ${token('motion.easing.standard')};
     cursor: pointer;
   }
 
@@ -153,6 +156,10 @@ export class KActivityRings extends KernoElement {
   #centerPct!: HTMLSpanElement;
   #centerSub!: HTMLSpanElement;
   #legend!: HTMLDivElement;
+  #arcs: SVGCircleElement[] = [];
+  #legendRows: HTMLDivElement[] = [];
+  #resolvedItems: ActivityRingItem[] = DEFAULT_RINGS;
+  #avgPct = 0;
   #activeIndex = -1;
 
   protected override setup(): void {
@@ -160,10 +167,58 @@ export class KActivityRings extends KernoElement {
     this.#centerPct = this.renderRoot.querySelector('.center-pct') as HTMLSpanElement;
     this.#centerSub = this.renderRoot.querySelector('.center-sub') as HTMLSpanElement;
     this.#legend = this.renderRoot.querySelector('.legend') as HTMLDivElement;
+
+    const findIdx = (target: EventTarget | null): number => {
+      if (!(target instanceof Element)) return -1;
+      const match = target.closest<HTMLElement | SVGElement>('[data-idx]');
+      if (!match) return -1;
+      const idx = Number(match.dataset.idx);
+      return Number.isInteger(idx) && idx >= 0 ? idx : -1;
+    };
+
+    const bindDelegated = (container: Element): void => {
+      container.addEventListener('pointerover', (e) => {
+        const idx = findIdx(e.target);
+        if (idx !== -1 && idx !== this.#activeIndex) this.#setHighlight(idx);
+      });
+      container.addEventListener('pointerleave', () => {
+        if (this.#activeIndex !== -1) this.#setHighlight(-1);
+      });
+      container.addEventListener('click', (e) => {
+        const idx = findIdx(e.target);
+        const item = idx >= 0 ? this.#resolvedItems[idx] : undefined;
+        if (item) emit(this, 'k-ring-select', { index: idx, ring: item });
+      });
+    };
+
+    bindDelegated(this.#svg);
+    bindDelegated(this.#legend);
+  }
+
+  #setHighlight(idx: number): void {
+    this.#activeIndex = idx;
+    for (let i = 0; i < this.#arcs.length; i++) {
+      const arc = this.#arcs[i]!;
+      const ringIdx = Number(arc.dataset.idx);
+      arc.style.opacity = idx === -1 || ringIdx === idx ? '1' : '0.32';
+    }
+    for (let i = 0; i < this.#legendRows.length; i++) {
+      this.#legendRows[i]!.classList.toggle('active', i === idx);
+    }
+    const activeItem = idx >= 0 ? this.#resolvedItems[idx] : undefined;
+    if (activeItem) {
+      const pct = Math.round((activeItem.goal > 0 ? activeItem.value / activeItem.goal : 0) * 100);
+      this.#centerPct.textContent = `${pct}%`;
+      this.#centerSub.textContent = activeItem.label;
+    } else {
+      this.#centerPct.textContent = `${this.#avgPct}%`;
+      this.#centerSub.textContent = 'Daily Goal';
+    }
   }
 
   protected override update(_changed: PropertyValues): void {
     const items = this.rings?.length ? this.rings : DEFAULT_RINGS;
+    this.#resolvedItems = items;
     const sz = Math.max(96, this.size);
     const cx = sz / 2;
     const strokeW = Math.max(8, Math.round(sz * 0.075));
@@ -173,74 +228,85 @@ export class KActivityRings extends KernoElement {
     this.#svg.setAttribute('height', String(sz));
     this.#svg.setAttribute('viewBox', `0 0 ${sz} ${sz}`);
 
-    const avgPct = Math.round(
-      (items.reduce((acc, item) => acc + Math.min(1, item.goal > 0 ? item.value / item.goal : 0), 0) /
+    this.#avgPct = Math.round(
+      (items.reduce(
+        (acc, item) => acc + Math.min(1, item.goal > 0 ? item.value / item.goal : 0),
+        0,
+      ) /
         items.length) *
         100,
     );
-    this.#centerPct.textContent = `${avgPct}%`;
-    this.#centerSub.textContent = 'Daily Goal';
 
-    const svgParts: string[] = [];
+    const svgFrag = document.createDocumentFragment();
+    const arcs: SVGCircleElement[] = [];
     items.forEach((item, idx) => {
       const r = cx - strokeW / 2 - idx * gap;
       if (r <= 12) return;
       const c = 2 * Math.PI * r;
       const pct = Math.min(1, Math.max(0, item.goal > 0 ? item.value / item.goal : 0));
       const offset = c * (1 - pct);
-      const color = item.color ?? '#2a52d9';
-      svgParts.push(
-        `<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-opacity="0.16" stroke-width="${strokeW}" />`,
-        `<circle class="ring-arc" data-idx="${idx}" cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}" />`,
-      );
+      const color = item.color ?? 'var(--k-color-accent-default, #2a52d9)';
+
+      const track = document.createElementNS(SVG_NS, 'circle');
+      track.setAttribute('cx', String(cx));
+      track.setAttribute('cy', String(cx));
+      track.setAttribute('r', String(r));
+      track.setAttribute('fill', 'none');
+      track.setAttribute('stroke', color);
+      track.setAttribute('stroke-opacity', '0.16');
+      track.setAttribute('stroke-width', String(strokeW));
+
+      const arc = document.createElementNS(SVG_NS, 'circle');
+      arc.setAttribute('class', 'ring-arc');
+      arc.dataset.idx = String(idx);
+      arc.setAttribute('cx', String(cx));
+      arc.setAttribute('cy', String(cx));
+      arc.setAttribute('r', String(r));
+      arc.setAttribute('fill', 'none');
+      arc.setAttribute('stroke', color);
+      arc.setAttribute('stroke-width', String(strokeW));
+      arc.setAttribute('stroke-linecap', 'round');
+      arc.setAttribute('stroke-dasharray', c.toFixed(2));
+      arc.setAttribute('stroke-dashoffset', offset.toFixed(2));
+
+      arcs.push(arc);
+      svgFrag.append(track, arc);
     });
-    this.#svg.innerHTML = svgParts.join('');
+    this.#arcs = arcs;
+    this.#svg.replaceChildren(svgFrag);
 
     this.#legend.hidden = !this.showLegend;
-    this.#legend.innerHTML = items
-      .map((item, idx) => {
-        const pct = Math.round((item.goal > 0 ? item.value / item.goal : 0) * 100);
-        return `
-          <div class="legend-row" data-idx="${idx}">
-            <span class="legend-left">
-              <span class="dot" style="background:${item.color ?? '#2a52d9'}"></span>
-              <span>${item.label}</span>
-            </span>
-            <span class="legend-val">${item.value}/${item.goal}${item.unit ? ` ${item.unit}` : ''} · ${pct}%</span>
-          </div>`;
-      })
-      .join('');
+    const legendFrag = document.createDocumentFragment();
+    const rows: HTMLDivElement[] = [];
+    items.forEach((item, idx) => {
+      const pct = Math.round((item.goal > 0 ? item.value / item.goal : 0) * 100);
+      const row = document.createElement('div');
+      row.className = 'legend-row';
+      row.dataset.idx = String(idx);
 
-    const setHighlight = (idx: number): void => {
-      this.#activeIndex = idx;
-      this.#svg.querySelectorAll<SVGCircleElement>('.ring-arc').forEach((el) => {
-        const i = Number(el.dataset.idx);
-        el.style.opacity = idx === -1 || i === idx ? '1' : '0.32';
-      });
-      this.#legend.querySelectorAll<HTMLElement>('.legend-row').forEach((el) => {
-        el.classList.toggle('active', Number(el.dataset.idx) === idx);
-      });
-      if (idx >= 0 && items[idx]) {
-        const it = items[idx];
-        const pct = Math.round((it.goal > 0 ? it.value / it.goal : 0) * 100);
-        this.#centerPct.textContent = `${pct}%`;
-        this.#centerSub.textContent = it.label;
-      } else {
-        this.#centerPct.textContent = `${avgPct}%`;
-        this.#centerSub.textContent = 'Daily Goal';
-      }
-    };
+      const left = document.createElement('span');
+      left.className = 'legend-left';
 
-    this.renderRoot.querySelectorAll<HTMLElement | SVGCircleElement>('[data-idx]').forEach((el) => {
-      const idx = Number(el.dataset.idx);
-      el.addEventListener('mouseenter', () => setHighlight(idx));
-      el.addEventListener('mouseleave', () => setHighlight(-1));
-      el.addEventListener('click', () => {
-        if (items[idx]) emit(this, 'k-ring-select', { index: idx, ring: items[idx] });
-      });
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = item.color ?? 'var(--k-color-accent-default, #2a52d9)';
+
+      const lbl = document.createElement('span');
+      lbl.textContent = item.label;
+      left.append(dot, lbl);
+
+      const val = document.createElement('span');
+      val.className = 'legend-val';
+      val.textContent = `${item.value}/${item.goal}${item.unit ? ` ${item.unit}` : ''} · ${pct}%`;
+
+      row.append(left, val);
+      rows.push(row);
+      legendFrag.append(row);
     });
+    this.#legendRows = rows;
+    this.#legend.replaceChildren(legendFrag);
 
-    if (this.#activeIndex >= 0) setHighlight(this.#activeIndex);
+    this.#setHighlight(this.#activeIndex < items.length ? this.#activeIndex : -1);
   }
 }
 

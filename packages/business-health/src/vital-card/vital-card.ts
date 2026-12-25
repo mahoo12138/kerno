@@ -1,7 +1,7 @@
 import { KernoElement, css, define, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import type { CornerKind, ElevationLevel, KSurface } from '@kerno/effects';
-import '@kerno/primitives/badge/define';
+import type { ElevationLevel } from '@kerno/effects/elevation';
+import type { CornerKind } from '@kerno/effects/shape';
+import type { KSurface } from '@kerno/effects/surface';
 import { token } from '@kerno/tokens';
 
 const vitalCardStyles = css`
@@ -74,10 +74,22 @@ const vitalCardStyles = css`
 export type VitalStatus = 'normal' | 'elevated' | 'low' | 'warning';
 
 const STATUS_MAP: Record<VitalStatus, { badge: string; label: string; stroke: string }> = {
-  normal: { badge: 'success', label: 'Normal', stroke: 'var(--k-color-status-success-fg, #1f8457)' },
-  elevated: { badge: 'warning', label: 'Elevated', stroke: 'var(--k-color-status-warning-fg, #b76e00)' },
+  normal: {
+    badge: 'success',
+    label: 'Normal',
+    stroke: 'var(--k-color-status-success-fg, #1f8457)',
+  },
+  elevated: {
+    badge: 'warning',
+    label: 'Elevated',
+    stroke: 'var(--k-color-status-warning-fg, #b76e00)',
+  },
   low: { badge: 'accent', label: 'Low', stroke: 'var(--k-color-accent-default, #2a52d9)' },
-  warning: { badge: 'danger', label: 'Attention', stroke: 'var(--k-color-status-danger-fg, #c4314b)' },
+  warning: {
+    badge: 'danger',
+    label: 'Attention',
+    stroke: 'var(--k-color-status-danger-fg, #c4314b)',
+  },
 };
 
 /**

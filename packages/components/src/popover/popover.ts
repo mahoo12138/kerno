@@ -1,16 +1,5 @@
-import {
-  KernoElement,
-  autoPosition,
-  emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
-  prop,
-  uniqueId,
-  type Placement,
-  type PropertyValues,
-} from '@kerno/core';
-import { scaleIn, scaleOut, type MotionHandle } from '@kerno/effects/motion';
+import { KernoElement, emit, prop, type Placement, type PropertyValues } from '@kerno/core';
+import { FloatingOverlayController, scaleIn, scaleOut } from '@kerno/effects/motion';
 import { popoverStyles } from './popover.styles.js';
 
 export type PopoverTrigger = 'click' | 'manual';
@@ -40,21 +29,25 @@ export class KPopover extends KernoElement {
   @prop({ reflect: true }) accessor trigger: PopoverTrigger = 'click';
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
 
-  readonly #overlayId = uniqueId('k-popover');
-
   #triggerEl!: HTMLSpanElement;
   #triggerSlot!: HTMLSlotElement;
   #panel!: HTMLDivElement;
-  #stopPositioning: (() => void) | null = null;
-  #wasOpen = false;
-  #exitAnim: MotionHandle | null = null;
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.#cancelExit();
-    this.#cleanup(false);
-    this.#wasOpen = false;
-  }
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#getAnchorElement(),
+    getTrigger: () => this.#triggerEl,
+    getPlacement: () => this.placement,
+    getOffset: () => this.offset,
+    restoreFocus: true,
+    onRequestClose: () => {
+      this.open = false;
+    },
+    enter: (panel) => {
+      scaleIn(panel, { duration: 'fast' });
+    },
+    exit: (panel) => scaleOut(panel, { duration: 'fast' }),
+  });
 
   show(): void {
     this.open = true;
@@ -85,41 +78,13 @@ export class KPopover extends KernoElement {
   protected override update(_changed: PropertyValues): void {
     this.#syncAriaExpanded();
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
-      this.#cancelExit();
-      enterTopLayer(this.#panel);
-      const anchor = this.#getAnchorElement();
-      this.#stopPositioning = autoPosition(anchor, this.#panel, {
-        placement: this.placement,
-        offset: this.offset,
-      });
-      overlayManager.add({
-        id: this.#overlayId,
-        content: this.#panel,
-        trigger: this.#triggerEl,
-        trapFocus: false,
-        lockScroll: false,
-        restoreFocus: true,
-        closeOnEscape: true,
-        closeOnOutsideClick: true,
-        onRequestClose: () => {
-          this.open = false;
-        },
-      });
-      scaleIn(this.#panel, { duration: 'fast' });
+    const state = this.#overlay.sync(this.open);
+    if (state === 'opened') {
       emit(this, 'k-open');
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      overlayManager.remove(this.#overlayId);
+    } else if (state === 'closed') {
       emit(this, 'k-close');
-      this.#playExit();
-    } else if (this.open && this.#wasOpen) {
-      this.#stopPositioning?.();
-      this.#stopPositioning = autoPosition(this.#getAnchorElement(), this.#panel, {
-        placement: this.placement,
-        offset: this.offset,
-      });
+    } else if (this.open) {
+      this.#overlay.reposition();
     }
   }
 
@@ -133,32 +98,5 @@ export class KPopover extends KernoElement {
       target.setAttribute('aria-expanded', this.open ? 'true' : 'false');
       target.setAttribute('aria-haspopup', 'dialog');
     }
-  }
-
-  #playExit(): void {
-    this.#panel.classList.add('closing');
-    const anim = scaleOut(this.#panel, { duration: 'fast' });
-    this.#exitAnim = anim;
-    void anim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      this.#stopPositioning?.();
-      this.#stopPositioning = null;
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cancelExit(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#panel?.classList.remove('closing');
-  }
-
-  #cleanup(restoreFocus = true): void {
-    this.#stopPositioning?.();
-    this.#stopPositioning = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, restoreFocus);
   }
 }

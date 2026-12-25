@@ -1,5 +1,5 @@
 import { css, prop, type PropertyValues } from '@kerno/core';
-import { KSurface, surfaceStyles } from '@kerno/effects';
+import { KSurface, surfaceStyles } from '@kerno/effects/surface';
 import { token } from '@kerno/tokens';
 import { inNestedTile, installGate, isDisabled, markKeyboardPress } from './gate.js';
 import { isLaunching, replay, startLaunch } from './launch.js';

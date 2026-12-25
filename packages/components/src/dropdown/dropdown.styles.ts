@@ -1,5 +1,6 @@
-import { css } from '@kerno/core';
+import { css, type CSSInput } from '@kerno/core';
 import { token } from '@kerno/tokens';
+import { floatingPanelStyles, shapeStrokeStyles } from '../_shared/styles.js';
 
 /**
  * Kerno structural menu item inside `<k-menu>` / `<k-dropdown>`:
@@ -170,88 +171,43 @@ export const menuStyles = css`
   }
 `;
 
-export const dropdownStyles = css`
-  :host {
-    --_radius: ${token('shape.radius.overlay')};
-    --_border: ${token('color.stroke.control')};
-    display: inline-block;
-  }
-
-  :host([shape='chamfer']),
-  :host([shape='scallop']),
-  :host([shape='notch']) {
-    --_radius: ${token('shape.radius.parametric')};
-  }
-
-  .trigger {
-    display: inline-flex;
-  }
-
-  :host(:not([open])) .panel:not(.closing) {
-    display: none;
-  }
-
-  .panel {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    z-index: ${token('zIndex.dropdown')};
-    min-width: 172px;
-    border-radius: var(--_radius);
-    border: 1px solid var(--_border);
-    background: ${token('color.bg.layer')};
-    color: ${token('color.fg.default')};
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      ${token('elevation.4')};
-    padding: 5px;
-    box-sizing: border-box;
-  }
-
-  .panel.closing {
-    pointer-events: none;
-  }
-
-  .shape-stroke {
-    position: absolute;
-    inset: -1px;
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    pointer-events: none;
-    overflow: visible;
-    fill: none;
-    stroke: var(--_border);
-    stroke-width: 1.5px;
-  }
-
-  :host([shape='chamfer']) .panel,
-  :host([shape='scallop']) .panel,
-  :host([shape='notch']) .panel {
-    border-color: transparent;
-  }
-
-  :host([acrylic]) .panel {
-    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
-    backdrop-filter: blur(${token('surface.acrylic.blur')})
-      saturate(${token('surface.acrylic.saturation')});
-    -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
-      saturate(${token('surface.acrylic.saturation')});
-    border-color: ${token('surface.acrylic.border')};
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    :host([acrylic]) .panel {
-      background: ${token('color.bg.layer')};
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
+export const dropdownStyles: CSSInput = [
+  floatingPanelStyles,
+  css`
+    :host {
+      --_radius: ${token('shape.radius.overlay')};
+      --_border: ${token('color.stroke.control')};
+      display: inline-block;
     }
-  }
 
-  ::slotted(k-menu) {
-    --_menu-padding: 0;
-    --_menu-border: none;
-    --_menu-bg: transparent;
-    --_menu-shadow: none;
-    --_menu-radius: 0;
-  }
-`;
+    .trigger {
+      display: inline-flex;
+    }
+
+    :host(:not([open])) .panel:not(.closing) {
+      display: none;
+    }
+
+    .panel {
+      min-width: 172px;
+      border-radius: var(--_radius);
+      border-color: var(--_border);
+      padding: 5px;
+    }
+
+    :host([shape='chamfer']) .panel,
+    :host([shape='scallop']) .panel,
+    :host([shape='notch']) .panel {
+      border-color: transparent;
+    }
+
+    ::slotted(k-menu) {
+      --_menu-padding: 0;
+      --_menu-border: none;
+      --_menu-bg: transparent;
+      --_menu-shadow: none;
+      --_menu-radius: 0;
+    }
+  `,
+  shapeStrokeStyles,
+];

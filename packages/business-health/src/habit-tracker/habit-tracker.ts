@@ -1,6 +1,4 @@
 import { KernoElement, css, define, emit, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import '@kerno/primitives/badge/define';
 import { token } from '@kerno/tokens';
 
 const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -57,7 +55,10 @@ const habitTrackerStyles = css`
     gap: 6px;
     cursor: pointer;
     font: inherit;
-    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+    transition:
+      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
   }
 
   .day-btn:hover:not(:disabled) {
@@ -67,7 +68,7 @@ const habitTrackerStyles = css`
   .day-btn[aria-pressed='true'] {
     background: ${token('color.accent.default')};
     border-color: ${token('color.accent.default')};
-    color: #ffffff;
+    color: ${token('color.accent.fg')};
   }
 
   .day-btn:disabled {
@@ -94,10 +95,13 @@ const habitTrackerStyles = css`
   }
 
   .bar-fill {
+    width: 100%;
     height: 100%;
     border-radius: 999px;
     background: ${token('color.accent.default')};
-    transition: width 200ms cubic-bezier(0.1, 0.9, 0.2, 1);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform ${token('motion.duration.normal')} ${token('motion.easing.decelerate')};
   }
 `;
 
@@ -141,6 +145,8 @@ export class KHabitTracker extends KernoElement {
   #streakEl!: HTMLElement;
   #daysEl!: HTMLDivElement;
   #fillEl!: HTMLDivElement;
+  #dayBtns: HTMLButtonElement[] = [];
+  #dayMarks: HTMLSpanElement[] = [];
 
   protected override setup(): void {
     this.#titleEl = this.renderRoot.querySelector('.title') as HTMLDivElement;
@@ -148,6 +154,45 @@ export class KHabitTracker extends KernoElement {
     this.#streakEl = this.renderRoot.querySelector('.streak') as HTMLElement;
     this.#daysEl = this.renderRoot.querySelector('.days') as HTMLDivElement;
     this.#fillEl = this.renderRoot.querySelector('.bar-fill') as HTMLDivElement;
+
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 7; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'day-btn';
+      btn.dataset.dayIdx = String(i);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'day-name';
+      nameEl.textContent = DAY_LABELS[i]!;
+
+      const markEl = document.createElement('span');
+      markEl.className = 'day-mark';
+
+      btn.append(nameEl, markEl);
+      this.#dayBtns.push(btn);
+      this.#dayMarks.push(markEl);
+      frag.append(btn);
+    }
+    this.#daysEl.append(frag);
+
+    this.#daysEl.addEventListener('click', (e) => {
+      if (this.readonly) return;
+      const btn = (e.target as Element | null)?.closest<HTMLButtonElement>(
+        '.day-btn[data-day-idx]',
+      );
+      if (!btn) return;
+      const idx = Number(btn.dataset.dayIdx ?? 0);
+      const next = this.#parseDays();
+      next[idx] = !next[idx];
+      this.days = next.map((v) => (v ? '1' : '0')).join(',');
+      emit<HabitToggleDetail>(this, 'k-toggle', {
+        index: idx,
+        day: DAY_LABELS[idx] ?? '',
+        completed: next[idx]!,
+        completedCount: next.filter(Boolean).length,
+      });
+    });
   }
 
   #parseDays(): boolean[] {
@@ -168,33 +213,15 @@ export class KHabitTracker extends KernoElement {
     this.#subEl.textContent = this.subtitle;
     this.#subEl.hidden = !this.subtitle;
     this.#streakEl.textContent = `${completedCount}/7 · ${streak}d streak`;
-    this.#fillEl.style.width = `${Math.round((completedCount / 7) * 100)}%`;
+    this.#fillEl.style.transform = `scaleX(${(completedCount / 7).toFixed(4)})`;
 
-    this.#daysEl.innerHTML = flags
-      .map(
-        (done, i) => `
-        <button type="button" class="day-btn" data-day-idx="${i}" aria-pressed="${done ? 'true' : 'false'}" ${this.readonly ? 'disabled' : ''}>
-          <span class="day-name">${DAY_LABELS[i]}</span>
-          <span class="day-mark">${done ? '✓' : '·'}</span>
-        </button>`,
-      )
-      .join('');
-
-    this.#daysEl.querySelectorAll<HTMLButtonElement>('.day-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (this.readonly) return;
-        const idx = Number(btn.dataset.dayIdx ?? 0);
-        const next = this.#parseDays();
-        next[idx] = !next[idx];
-        this.days = next.map((v) => (v ? '1' : '0')).join(',');
-        emit<HabitToggleDetail>(this, 'k-toggle', {
-          index: idx,
-          day: DAY_LABELS[idx] ?? '',
-          completed: next[idx]!,
-          completedCount: next.filter(Boolean).length,
-        });
-      });
-    });
+    for (let i = 0; i < 7; i++) {
+      const done = Boolean(flags[i]);
+      const btn = this.#dayBtns[i]!;
+      btn.disabled = this.readonly;
+      btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+      this.#dayMarks[i]!.textContent = done ? '✓' : '·';
+    }
   }
 }
 

@@ -1,6 +1,4 @@
 import { KernoElement, css, define, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import '@kerno/primitives/badge/define';
 import { token } from '@kerno/tokens';
 
 const healthGaugeStyles = css`
@@ -75,16 +73,24 @@ const healthGaugeStyles = css`
     opacity: 0.78;
   }
 
-  .marker {
+  .marker-rail {
     position: absolute;
     top: 2px;
+    left: 0;
+    width: 100%;
+    height: 22px;
+    pointer-events: none;
+    will-change: transform;
+    transition: transform ${token('motion.duration.normal')} ${token('motion.easing.decelerate')};
+  }
+
+  .marker {
     width: 4px;
     height: 22px;
     border-radius: 999px;
     background: ${token('color.fg.default')};
     box-shadow: 0 0 0 2px ${token('color.bg.layer')};
     transform: translateX(-50%);
-    transition: left 220ms cubic-bezier(0.1, 0.9, 0.2, 1);
   }
 
   .ticks {
@@ -121,7 +127,7 @@ export class KHealthGauge extends KernoElement {
           <div class="zone-opt"></div>
           <div class="zone-high"></div>
         </div>
-        <div part="marker" class="marker"></div>
+        <div class="marker-rail"><div part="marker" class="marker"></div></div>
       </div>
       <div class="ticks">
         <span class="t-min"></span>
@@ -147,7 +153,7 @@ export class KHealthGauge extends KernoElement {
   #zoneLow!: HTMLDivElement;
   #zoneOpt!: HTMLDivElement;
   #zoneHigh!: HTMLDivElement;
-  #markerEl!: HTMLDivElement;
+  #markerRailEl!: HTMLDivElement;
   #tMin!: HTMLSpanElement;
   #tOpt!: HTMLSpanElement;
   #tMax!: HTMLSpanElement;
@@ -161,7 +167,7 @@ export class KHealthGauge extends KernoElement {
     this.#zoneLow = this.renderRoot.querySelector('.zone-low') as HTMLDivElement;
     this.#zoneOpt = this.renderRoot.querySelector('.zone-opt') as HTMLDivElement;
     this.#zoneHigh = this.renderRoot.querySelector('.zone-high') as HTMLDivElement;
-    this.#markerEl = this.renderRoot.querySelector('.marker') as HTMLDivElement;
+    this.#markerRailEl = this.renderRoot.querySelector('.marker-rail') as HTMLDivElement;
     this.#tMin = this.renderRoot.querySelector('.t-min') as HTMLSpanElement;
     this.#tOpt = this.renderRoot.querySelector('.t-opt') as HTMLSpanElement;
     this.#tMax = this.renderRoot.querySelector('.t-max') as HTMLSpanElement;
@@ -176,7 +182,7 @@ export class KHealthGauge extends KernoElement {
     this.#zoneLow.style.flex = String(lowPct);
     this.#zoneOpt.style.flex = String(Math.max(1, highPct - lowPct));
     this.#zoneHigh.style.flex = String(Math.max(0, 100 - highPct));
-    this.#markerEl.style.left = `${valPct.toFixed(2)}%`;
+    this.#markerRailEl.style.transform = `translate3d(${valPct.toFixed(2)}%, 0, 0)`;
 
     let statusText = 'Optimal';
     let badgeVariant = 'success';
@@ -197,7 +203,10 @@ export class KHealthGauge extends KernoElement {
     this.#trackEl.setAttribute('aria-valuemin', String(this.min));
     this.#trackEl.setAttribute('aria-valuemax', String(this.max));
     this.#trackEl.setAttribute('aria-valuenow', String(this.value));
-    this.#trackEl.setAttribute('aria-label', `${this.label}: ${this.value} ${this.unit} (${statusText})`);
+    this.#trackEl.setAttribute(
+      'aria-label',
+      `${this.label}: ${this.value} ${this.unit} (${statusText})`,
+    );
 
     this.#tMin.textContent = String(this.min);
     this.#tOpt.textContent = `Ideal ${this.low}–${this.high}`;

@@ -9,7 +9,7 @@ import {
 import { fadeOut } from '@kerno/effects/motion';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { alertStyles } from './alert.styles.js';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
@@ -86,7 +86,7 @@ export class KAlert extends KernoElement {
     this.#actionSlot = this.renderRoot.querySelector('slot[name="action"]') as HTMLSlotElement;
     this.#closeBtn = this.renderRoot.querySelector('.close-btn') as HTMLButtonElement;
 
-    this.#closeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(this.#closeBtn, 'close');
     this.#closeBtn.addEventListener('click', () => this.#handleClose());
 
     this.#iconSlot.addEventListener('slotchange', () => this.#syncIcon());
@@ -129,7 +129,7 @@ export class KAlert extends KernoElement {
     this.#iconFallback.hidden = hasCustomIcon;
     if (!hasCustomIcon) {
       const name = VARIANT_ICON[this.variant] ?? 'info';
-      this.#iconFallback.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon(name) ?? ''}</svg>`;
+      setIcon(this.#iconFallback, name);
     }
   }
 

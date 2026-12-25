@@ -1,22 +1,19 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
   isComposing,
-  overlayManager,
   prop,
   setLabels,
   uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
+import { fillHighlight } from '../_shared/dom.js';
 import { autocompleteStyles } from './autocomplete.styles.js';
 
 export type AutocompleteSize = 'sm' | 'md' | 'lg';
@@ -87,7 +84,6 @@ export class KAutocomplete extends FormAssociatedElement {
   /** Custom option filter predicate (override with `() => true` for async server search). */
   filter: AutocompleteFilter = defaultAutocompleteFilter;
 
-  readonly #overlayId = uniqueId('k-autocomplete');
   readonly #listId = uniqueId('k-ac-list');
 
   #base!: HTMLDivElement;
@@ -102,9 +98,6 @@ export class KAutocomplete extends FormAssociatedElement {
   #filtered: AutocompleteOption[] = [];
   #activeIndex = -1;
   #query = '';
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
@@ -113,10 +106,19 @@ export class KAutocomplete extends FormAssociatedElement {
     getTarget: () => this.#base ?? null,
     getKind: () => this.shape,
   });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#listbox,
+    getAnchor: () => this.#base,
+    onBeforePosition: (panel) => {
+      panel.style.minWidth = `${Math.round(this.#base.getBoundingClientRect().width)}px`;
+    },
+    onRequestClose: () => {
+      this.open = false;
+    },
+  });
 
   constructor() {
     super();
-    // Forward host aria-label / aria-labelledby / <label for> to the focused inner element.
     new AriaForwardingController(this, { getTarget: () => this.#input });
   }
 
@@ -132,7 +134,6 @@ export class KAutocomplete extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTactile?.();
     this.#cleanupTactile = null;
-    this.#cleanupOverlay(false);
   }
 
   override formResetCallback(): void {
@@ -153,9 +154,9 @@ export class KAutocomplete extends FormAssociatedElement {
 
     this.#listbox.id = this.#listId;
     this.#input.setAttribute('aria-controls', this.#listId);
-    this.#leadIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('search') ?? ''}</svg>`;
-    this.#spinner.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('loader') ?? ''}</svg>`;
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(this.#leadIcon, 'search');
+    setIcon(this.#spinner, 'loader');
+    setIcon(this.#clearBtn, 'close');
 
     this.#slot.addEventListener('slotchange', () => {
       this.#readSlottedOptions();
@@ -258,13 +259,17 @@ export class KAutocomplete extends FormAssociatedElement {
       this.open = false;
     }
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
-      this.#openOverlay();
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      this.#closeOverlay();
+    if (this.open && !this.#overlay.isOpen) {
+      this.#renderOptions();
+    }
+    const state = this.#overlay.sync(this.open);
+    if (state === 'closed') {
+      if (!this.allowCustom) {
+        this.#query = '';
+        this.#syncInputFromValue();
+      }
     } else if (
+      state === 'unchanged' &&
       this.open &&
       (changed.size === 0 ||
         changed.has('options') ||
@@ -320,64 +325,6 @@ export class KAutocomplete extends FormAssociatedElement {
       (this.#input.value.length === 0 && this.value.length === 0);
   }
 
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#listbox.classList.remove('closing');
-    }
-    this.#renderOptions();
-    enterTopLayer(this.#listbox);
-    this.#listbox.style.minWidth = `${Math.round(this.#base.getBoundingClientRect().width)}px`;
-    this.#stopPosition = autoPosition(this.#base, this.#listbox, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#listbox,
-      trigger: this.#base,
-      trapFocus: false,
-      restoreFocus: false,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#listbox, { y: -4 }, { duration: 'fast' });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, false);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-
-    if (!this.allowCustom) {
-      this.#query = '';
-      this.#syncInputFromValue();
-    }
-
-    this.#listbox.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#listbox, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#listbox.classList.remove('closing');
-      exitTopLayer(this.#listbox);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(restoreFocus: boolean): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#listbox);
-    overlayManager.remove(this.#overlayId, restoreFocus);
-    this.#wasOpen = false;
-  }
-
   #renderOptions(): void {
     const query = this.#query;
     const all = this.#allOptions();
@@ -415,20 +362,7 @@ export class KAutocomplete extends FormAssociatedElement {
 
       const labelEl = document.createElement('span');
       labelEl.className = 'opt-label';
-      const trimmedQ = query.trim();
-      const matchIdx = trimmedQ ? opt.label.toLowerCase().indexOf(trimmedQ.toLowerCase()) : -1;
-      if (matchIdx !== -1) {
-        if (matchIdx > 0) labelEl.append(opt.label.slice(0, matchIdx));
-        const mark = document.createElement('mark');
-        mark.className = 'match';
-        mark.textContent = opt.label.slice(matchIdx, matchIdx + trimmedQ.length);
-        labelEl.append(mark);
-        if (matchIdx + trimmedQ.length < opt.label.length) {
-          labelEl.append(opt.label.slice(matchIdx + trimmedQ.length));
-        }
-      } else {
-        labelEl.textContent = opt.label;
-      }
+      fillHighlight(labelEl, opt.label, query);
       body.append(labelEl);
 
       if (opt.description) {
@@ -444,7 +378,7 @@ export class KAutocomplete extends FormAssociatedElement {
         const check = document.createElement('span');
         check.className = 'opt-check';
         check.setAttribute('aria-hidden', 'true');
-        check.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('check') ?? ''}</svg>`;
+        setIcon(check, 'check');
         el.append(check);
       }
 

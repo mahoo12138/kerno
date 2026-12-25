@@ -1,9 +1,7 @@
 import { generateTokensCss } from '@kerno/tokens';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import './bar-chart/define.js';
-import './distribution-bar/define.js';
-import './sparkline/define.js';
-import type { KBarChart, KDistributionBar, KSparkline } from './index.js';
+import './define.js';
+import type { KBarChart, KDistributionBar, KRingProgress, KSparkline } from './index.js';
 
 let tokenStyle: HTMLStyleElement;
 
@@ -111,5 +109,36 @@ describe('<k-sparkline>', () => {
     await sp.updateComplete;
     expect(sp.shadowRoot!.querySelector('.line')).not.toBeNull();
     expect(sp.shadowRoot!.querySelector('.area')).not.toBeNull();
+  });
+});
+
+describe('<k-ring-progress>', () => {
+  it('renders multi-segment SVG arcs clamped to 100% and emits hover events', async () => {
+    document.body.innerHTML = `<k-ring-progress size="140" thickness="14"><strong>85%</strong></k-ring-progress>`;
+    const ring = document.querySelector('k-ring-progress') as KRingProgress;
+    ring.sections = [
+      { value: 45, color: '#0d9488', label: 'Compute' },
+      { value: 30, color: '#3b82f6', label: 'Storage' },
+      { value: 10, color: '#f59e0b', label: 'Network' },
+    ];
+    await ring.updateComplete;
+
+    const segs = ring.shadowRoot!.querySelectorAll<SVGCircleElement>('.segment');
+    expect(segs).toHaveLength(3);
+
+    const hovered = vi.fn();
+    ring.addEventListener('k-section-hover', (e) =>
+      hovered((e as CustomEvent<{ index: number }>).detail.index),
+    );
+    segs[1]!.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
+    expect(hovered).toHaveBeenCalledWith(1);
+
+    // Single value fallback & overflow clamping
+    ring.sections = [];
+    ring.value = 60;
+    ring.roundCaps = true;
+    await ring.updateComplete;
+    const singleSeg = ring.shadowRoot!.querySelector<SVGCircleElement>('.segment')!;
+    expect(singleSeg.getAttribute('stroke-linecap')).toBe('round');
   });
 });

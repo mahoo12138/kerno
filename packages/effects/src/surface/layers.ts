@@ -20,6 +20,8 @@ export interface SurfaceRenderState {
   readonly strokeColor: string;
   readonly acrylic: boolean;
   readonly acrylicOverrides?: Partial<AcrylicMaterialParams>;
+  /** Pre-resolved Acrylic material parameters cached across pointer-only frames. */
+  readonly acrylicParams?: AcrylicMaterialParams;
 }
 
 /**
@@ -37,7 +39,8 @@ export const backgroundLayer: SurfaceLayer = {
   id: 'background',
   draw(ctx, state) {
     if (state.acrylic) {
-      const params = resolveAcrylicParams(state.host, state.acrylicOverrides);
+      const params =
+        state.acrylicParams ?? resolveAcrylicParams(state.host, state.acrylicOverrides);
       paintAcrylicCanvas(ctx, state.fillPath, params);
       return;
     }

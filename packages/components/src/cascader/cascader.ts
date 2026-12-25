@@ -1,21 +1,16 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
   prop,
   setLabels,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { cascaderStyles } from './cascader.styles.js';
 
 export type CascaderSize = 'sm' | 'md' | 'lg';
@@ -87,8 +82,6 @@ export class KCascader extends FormAssociatedElement {
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
   @prop({ type: Boolean, reflect: true }) accessor open = false;
 
-  readonly #overlayId = uniqueId('k-cascader');
-
   #trigger!: HTMLButtonElement;
   #display!: HTMLSpanElement;
   #clearBtn!: HTMLSpanElement;
@@ -98,9 +91,6 @@ export class KCascader extends FormAssociatedElement {
   #menusEl!: HTMLDivElement;
 
   #activePath: string[] = [];
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
@@ -108,6 +98,14 @@ export class KCascader extends FormAssociatedElement {
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#trigger ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#trigger,
+    restoreFocus: true,
+    onRequestClose: () => {
+      this.open = false;
+    },
   });
 
   constructor() {
@@ -137,7 +135,6 @@ export class KCascader extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTactile?.();
     this.#cleanupTactile = null;
-    this.#cleanupOverlay();
   }
 
   override formResetCallback(): void {
@@ -155,8 +152,8 @@ export class KCascader extends FormAssociatedElement {
     this.#pathBar = this.renderRoot.querySelector('.path-bar') as HTMLDivElement;
     this.#menusEl = this.renderRoot.querySelector('.menus') as HTMLDivElement;
 
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
-    this.#arrow.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-down') ?? ''}</svg>`;
+    setIcon(this.#clearBtn, 'close');
+    setIcon(this.#arrow, 'chevron-down');
 
     this.#trigger.addEventListener('click', () => {
       if (this.isDisabled) return;
@@ -210,13 +207,20 @@ export class KCascader extends FormAssociatedElement {
 
     if (disabled && this.open) this.open = false;
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
-      this.#openOverlay();
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      this.#closeOverlay();
-    } else if (this.open) {
+    if (this.open && !this.#overlay.isOpen) {
+      this.#activePath = [...this.valuePath];
+      this.#renderMenus();
+    }
+    const state = this.#overlay.sync(this.open);
+    if (state === 'opened') {
+      queueMicrotask(() => {
+        if (!this.open) return;
+        const focusTarget =
+          this.#menusEl.querySelector<HTMLButtonElement>('.item[aria-selected="true"]') ??
+          this.#menusEl.querySelector<HTMLButtonElement>('.item:not(:disabled)');
+        focusTarget?.focus();
+      });
+    } else if (state === 'unchanged' && this.open) {
       this.#renderMenus();
     }
 
@@ -230,66 +234,6 @@ export class KCascader extends FormAssociatedElement {
     ) {
       this.#shapeOutline.sync();
     }
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#panel.classList.remove('closing');
-    }
-    this.#activePath = [...this.valuePath];
-    this.#renderMenus();
-    enterTopLayer(this.#panel);
-    this.#stopPosition = autoPosition(this.#trigger, this.#panel, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#panel,
-      trigger: this.#trigger,
-      trapFocus: false,
-      restoreFocus: true,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
-
-    queueMicrotask(() => {
-      if (!this.open) return;
-      const focusTarget =
-        this.#menusEl.querySelector<HTMLButtonElement>('.item[aria-selected="true"]') ??
-        this.#menusEl.querySelector<HTMLButtonElement>('.item:not(:disabled)');
-      focusTarget?.focus();
-    });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, true);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#panel.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#panel, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
   }
 
   #columns(): readonly (readonly CascaderOption[])[] {
@@ -369,13 +313,13 @@ export class KCascader extends FormAssociatedElement {
           const chev = document.createElement('span');
           chev.className = 'item-chevron';
           chev.setAttribute('aria-hidden', 'true');
-          chev.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('chevron-right') ?? ''}</svg>`;
+          setIcon(chev, 'chevron-right');
           btn.append(chev);
         } else if (isCommitted) {
           const check = document.createElement('span');
           check.className = 'item-check';
           check.setAttribute('aria-hidden', 'true');
-          check.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('check') ?? ''}</svg>`;
+          setIcon(check, 'check');
           btn.append(check);
         }
 

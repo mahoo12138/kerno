@@ -82,8 +82,7 @@ export class KFormField extends KernoElement {
                 : Boolean(t.validity && !t.validity.valid),
             )
           : control;
-      this.#autoError =
-        invalidTarget?.validationMessage || this.#localize.term('invalidValue');
+      this.#autoError = invalidTarget?.validationMessage || this.#localize.term('invalidValue');
     }
     this.#errorEl.textContent = this.error || this.#autoError;
   }
@@ -129,9 +128,7 @@ export class KFormField extends KernoElement {
 
     const fallback = this.#localize.term('invalidValue');
     if (event.type === 'invalid') {
-      const src = event.target as
-        | (HTMLElement & { validationMessage?: string })
-        | null;
+      const src = event.target as (HTMLElement & { validationMessage?: string }) | null;
       this.#autoError = src?.validationMessage || fallback;
       this.#errorEl.textContent = this.error || this.#autoError;
       return;

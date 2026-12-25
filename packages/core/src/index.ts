@@ -1,4 +1,4 @@
-export { isServer, HTMLElementBase } from './env.js';
+export { isServer, HTMLElementBase, prefersReducedMotion } from './env.js';
 export {
   KernoElement,
   type PropertyValues,
@@ -9,9 +9,11 @@ export { prop, state } from './decorators.js';
 export {
   defaultConverter,
   getPropertyDeclarations,
+  installProperties,
   type AttributeConverter,
   type PropertyDeclaration,
   type PropertyOptions,
+  type PropertySpecMap,
   type PropertyType,
 } from './properties.js';
 export {

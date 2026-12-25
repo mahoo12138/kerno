@@ -44,6 +44,9 @@ importers:
 
   apps/playground:
     dependencies:
+      '@kerno/charts':
+        specifier: workspace:^
+        version: link:../../packages/charts
       '@kerno/components':
         specifier: workspace:^
         version: link:../../packages/components
@@ -56,6 +59,9 @@ importers:
       '@kerno/primitives':
         specifier: workspace:^
         version: link:../../packages/primitives
+      '@kerno/tiles':
+        specifier: workspace:^
+        version: link:../../packages/tiles
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../../packages/tokens
@@ -68,6 +74,9 @@ importers:
       '@kerno/business-marketing':
         specifier: workspace:^
         version: link:../../packages/business-marketing
+      '@kerno/charts':
+        specifier: workspace:^
+        version: link:../../packages/charts
       '@kerno/components':
         specifier: workspace:^
         version: link:../../packages/components
@@ -80,15 +89,15 @@ importers:
       '@kerno/primitives':
         specifier: workspace:^
         version: link:../../packages/primitives
+      '@kerno/tiles':
+        specifier: workspace:^
+        version: link:../../packages/tiles
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../../packages/tokens
 
   packages/business-health:
     dependencies:
-      '@kerno/components':
-        specifier: workspace:^
-        version: link:../components
       '@kerno/core':
         specifier: workspace:^
         version: link:../core
@@ -101,15 +110,9 @@ importers:
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../tokens
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
 
   packages/business-marketing:
     dependencies:
-      '@kerno/components':
-        specifier: workspace:^
-        version: link:../components
       '@kerno/core':
         specifier: workspace:^
         version: link:../core
@@ -122,9 +125,15 @@ importers:
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../tokens
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
+
+  packages/charts:
+    dependencies:
+      '@kerno/core':
+        specifier: workspace:^
+        version: link:../core
+      '@kerno/tokens':
+        specifier: workspace:^
+        version: link:../tokens
 
   packages/components:
     dependencies:
@@ -140,15 +149,8 @@ importers:
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../tokens
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
 
-  packages/core:
-    dependencies:
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
+  packages/core: {}
 
   packages/effects:
     dependencies:
@@ -158,9 +160,6 @@ importers:
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../tokens
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
 
   packages/primitives:
     dependencies:
@@ -173,9 +172,18 @@ importers:
       '@kerno/tokens':
         specifier: workspace:^
         version: link:../tokens
-      tslib:
-        specifier: ^2.9.1
-        version: 2.9.1
+
+  packages/tiles:
+    dependencies:
+      '@kerno/core':
+        specifier: workspace:^
+        version: link:../core
+      '@kerno/effects':
+        specifier: workspace:^
+        version: link:../effects
+      '@kerno/tokens':
+        specifier: workspace:^
+        version: link:../tokens
 
   packages/tokens: {}
 
@@ -1793,7 +1801,8 @@ snapshots:
     dependencies:
       typescript: 6.0.3
 
-  tslib@2.9.1: {}
+  tslib@2.9.1:
+    optional: true
 
   type-check@0.4.0:
     dependencies:

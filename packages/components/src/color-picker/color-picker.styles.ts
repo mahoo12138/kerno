@@ -1,5 +1,6 @@
-import { css } from '@kerno/core';
+import { css, type CSSInput } from '@kerno/core';
 import { token } from '@kerno/tokens';
+import { floatingPanelStyles, shapeStrokeStyles } from '../_shared/styles.js';
 
 const CHECKERBOARD = `conic-gradient(
   rgba(128, 128, 128, 0.24) 90deg,
@@ -825,215 +826,158 @@ export const colorPickerStyles = css`
   }
 `;
 
-export const colorInputStyles = css`
-  :host {
-    --_height: ${token('control.height.md')};
-    --_padding-x: ${token('control.paddingX.md')};
-    --_font-size: ${token('font.size.sm')};
-    --_radius: var(--k-color-input-radius, ${token('shape.radius.control')});
-    --_border: var(--k-color-input-border-color, ${token('color.stroke.control')});
+export const colorInputStyles: CSSInput = [
+  floatingPanelStyles,
+  css`
+    :host {
+      --_height: ${token('control.height.md')};
+      --_padding-x: ${token('control.paddingX.md')};
+      --_font-size: ${token('font.size.sm')};
+      --_radius: var(--k-color-input-radius, ${token('shape.radius.control')});
+      --_border: var(--k-color-input-border-color, ${token('color.stroke.control')});
 
-    display: inline-flex;
-    vertical-align: middle;
-    min-width: min(210px, 100%);
-    max-width: 100%;
-    font-family: ${token('font.family.sans')};
-  }
-
-  :host([hidden]) {
-    display: none;
-  }
-
-  :host([shape='chamfer']),
-  :host([shape='scallop']),
-  :host([shape='notch']) {
-    --_radius: ${token('shape.radius.parametric')};
-  }
-
-  :host([size='sm']) {
-    --_height: ${token('control.height.sm')};
-    --_padding-x: ${token('control.paddingX.sm')};
-    --_font-size: ${token('font.size.xs')};
-  }
-
-  :host([size='lg']) {
-    --_height: ${token('control.height.lg')};
-    --_padding-x: ${token('control.paddingX.lg')};
-    --_font-size: ${token('font.size.md')};
-  }
-
-  .control {
-    position: relative;
-    box-sizing: border-box;
-    display: inline-flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    align-items: center;
-    gap: 8px;
-    min-height: var(--_height);
-    padding-inline: 8px;
-    border: 1px solid var(--_border);
-    border-radius: var(--_radius);
-    background: var(--k-color-input-bg, ${token('color.bg.layer')});
-    color: ${token('color.fg.default')};
-    box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
-    transition:
-      border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  .control:hover:not(.disabled) {
-    --_border: var(
-      --k-color-input-border-color,
-      color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
-    );
-  }
-
-  .control:focus-within:not(.disabled),
-  :host([open]) .control:not(.disabled) {
-    --_border: ${token('color.accent.default')};
-    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
-  }
-
-  :host([data-user-invalid]) .control {
-    --_border: ${token('color.status.danger.solid')};
-    box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
-  }
-
-  .control.disabled {
-    background: ${token('color.control.disabled')};
-    color: ${token('color.fg.disabled')};
-    box-shadow: none;
-    --_border: ${token('color.stroke.default')};
-  }
-
-  .shape-stroke {
-    position: absolute;
-    inset: -1px;
-    width: calc(100% + 2px);
-    height: calc(100% + 2px);
-    pointer-events: none;
-    overflow: visible;
-    fill: none;
-    stroke: var(--_border);
-    stroke-width: 1.5px;
-    transition: stroke ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  :host([shape='chamfer']) .control,
-  :host([shape='scallop']) .control,
-  :host([shape='notch']) .control {
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  .swatch-btn {
-    all: unset;
-    position: relative;
-    z-index: 2;
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    border: 1px solid ${token('color.stroke.control')};
-    border-radius: ${token('shape.radius.control')};
-    background-image: ${CHECKERBOARD};
-    background-size: 8px 8px;
-    cursor: pointer;
-    overflow: hidden;
-  }
-
-  .swatch-btn-fill {
-    position: absolute;
-    inset: 0;
-  }
-
-  .input {
-    all: unset;
-    position: relative;
-    z-index: 2;
-    flex: 1 1 auto;
-    min-width: 0;
-    font-family: ${token('font.family.mono')};
-    font-size: var(--_font-size);
-    color: inherit;
-  }
-
-  .input::placeholder {
-    color: ${token('color.fg.tertiary')};
-    font-family: ${token('font.family.sans')};
-  }
-
-  .icon-btn {
-    all: unset;
-    position: relative;
-    z-index: 2;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: ${token('shape.radius.control')};
-    color: ${token('color.fg.secondary')};
-    cursor: pointer;
-    transition:
-      background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
-      color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
-  }
-
-  .icon-btn:hover {
-    background: ${token('color.subtle.hover')};
-    color: ${token('color.fg.default')};
-  }
-
-  .icon-btn[hidden] {
-    display: none;
-  }
-
-  .icon-btn svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .panel {
-    position: fixed;
-    margin: 0;
-    padding: 14px;
-    border: 1px solid ${token('color.stroke.control')};
-    border-radius: ${token('shape.radius.overlay')};
-    background: ${token('color.bg.layer')};
-    color: ${token('color.fg.default')};
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.08),
-      ${token('elevation.4')};
-    z-index: ${token('zIndex.dropdown')};
-  }
-
-  .panel:not(:popover-open) {
-    display: none;
-  }
-
-  .panel.closing {
-    pointer-events: none;
-  }
-
-  :host([acrylic]) .panel {
-    background: color-mix(in srgb, ${token('surface.acrylic.tint')} 78%, transparent);
-    backdrop-filter: blur(${token('surface.acrylic.blur')})
-      saturate(${token('surface.acrylic.saturation')});
-    -webkit-backdrop-filter: blur(${token('surface.acrylic.blur')})
-      saturate(${token('surface.acrylic.saturation')});
-    border-color: ${token('surface.acrylic.border')};
-  }
-
-  @media (prefers-reduced-transparency: reduce) {
-    :host([acrylic]) .panel {
-      background: ${token('color.bg.layer')};
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-      border-color: ${token('color.stroke.control')};
+      display: inline-flex;
+      vertical-align: middle;
+      min-width: min(210px, 100%);
+      max-width: 100%;
+      font-family: ${token('font.family.sans')};
     }
-  }
-`;
+
+    :host([size='sm']) {
+      --_height: ${token('control.height.sm')};
+      --_padding-x: ${token('control.paddingX.sm')};
+      --_font-size: ${token('font.size.xs')};
+    }
+
+    :host([size='lg']) {
+      --_height: ${token('control.height.lg')};
+      --_padding-x: ${token('control.paddingX.lg')};
+      --_font-size: ${token('font.size.md')};
+    }
+
+    .control {
+      position: relative;
+      box-sizing: border-box;
+      display: inline-flex;
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      align-items: center;
+      gap: 8px;
+      min-height: var(--_height);
+      padding-inline: 8px;
+      border: 1px solid var(--_border);
+      border-radius: var(--_radius);
+      background: var(--k-color-input-bg, ${token('color.bg.layer')});
+      color: ${token('color.fg.default')};
+      box-shadow: inset 0 -1px 0 ${token('color.stroke.subtle')};
+      transition:
+        border-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        box-shadow ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    }
+
+    .control:hover:not(.disabled) {
+      --_border: var(
+        --k-color-input-border-color,
+        color-mix(in srgb, ${token('color.fg.default')} 42%, transparent)
+      );
+    }
+
+    .control:focus-within:not(.disabled),
+    :host([open]) .control:not(.disabled) {
+      --_border: ${token('color.accent.default')};
+      box-shadow: 0 0 0 3px color-mix(in srgb, ${token('color.accent.default')} 16%, transparent);
+    }
+
+    :host([data-user-invalid]) .control {
+      --_border: ${token('color.status.danger.solid')};
+      box-shadow: 0 0 0 3px
+        color-mix(in srgb, ${token('color.status.danger.solid')} 14%, transparent);
+    }
+
+    .control.disabled {
+      background: ${token('color.control.disabled')};
+      color: ${token('color.fg.disabled')};
+      box-shadow: none;
+      --_border: ${token('color.stroke.default')};
+    }
+
+    .swatch-btn {
+      all: unset;
+      position: relative;
+      z-index: 2;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      border: 1px solid ${token('color.stroke.control')};
+      border-radius: ${token('shape.radius.control')};
+      background-image: ${CHECKERBOARD};
+      background-size: 8px 8px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .swatch-btn-fill {
+      position: absolute;
+      inset: 0;
+    }
+
+    .input {
+      all: unset;
+      position: relative;
+      z-index: 2;
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: ${token('font.family.mono')};
+      font-size: var(--_font-size);
+      color: inherit;
+    }
+
+    .input::placeholder {
+      color: ${token('color.fg.tertiary')};
+      font-family: ${token('font.family.sans')};
+    }
+
+    .icon-btn {
+      all: unset;
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: ${token('shape.radius.control')};
+      color: ${token('color.fg.secondary')};
+      cursor: pointer;
+      transition:
+        background-color ${token('motion.duration.fast')} ${token('motion.easing.standard')},
+        color ${token('motion.duration.fast')} ${token('motion.easing.standard')};
+    }
+
+    .icon-btn:hover {
+      background: ${token('color.subtle.hover')};
+      color: ${token('color.fg.default')};
+    }
+
+    .icon-btn[hidden] {
+      display: none;
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .panel {
+      padding: 14px;
+    }
+
+    .panel:not(:popover-open) {
+      display: none;
+    }
+  `,
+  shapeStrokeStyles,
+];

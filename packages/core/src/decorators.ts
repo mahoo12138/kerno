@@ -13,9 +13,7 @@ function reactive<C extends KernoElement, V>(
   return (target, context) => {
     const { name } = context;
     if (context.static || typeof name !== 'string') {
-      throw new TypeError(
-        '[kerno] @prop/@state only support instance accessors with string names.',
-      );
+      throw new TypeError('[kerno] Invalid @prop/@state target.');
     }
     declareProperty(context.metadata, name, options as PropertyOptions, state);
     const hasChanged = options.hasChanged ?? notEqual;
@@ -26,10 +24,6 @@ function reactive<C extends KernoElement, V>(
         if (!hasChanged(value, old)) return;
         target.set.call(this, value);
         this.requestUpdate(name, old);
-      },
-      init(this: C, value: V) {
-        this.requestUpdate(name, undefined);
-        return value;
       },
     };
   };

@@ -1,22 +1,18 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
   isComposing,
-  overlayManager,
   prop,
   setLabels,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
+import { fillHighlight } from '../_shared/dom.js';
 import { multiSelectStyles } from './multi-select.styles.js';
 
 export type MultiSelectSize = 'sm' | 'md' | 'lg';
@@ -69,8 +65,6 @@ export class KMultiSelect extends FormAssociatedElement {
   @prop({ type: Boolean, reflect: true }) accessor open = false;
   @prop({ reflect: true, attribute: 'empty-text' }) accessor emptyText = '';
 
-  readonly #overlayId = uniqueId('k-multiselect');
-
   #control!: HTMLDivElement;
   #pills!: HTMLDivElement;
   #search!: HTMLInputElement;
@@ -82,9 +76,6 @@ export class KMultiSelect extends FormAssociatedElement {
   #selected: string[] = [];
   #visibleOptions: MultiSelectOption[] = [];
   #activeIndex = 0;
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
@@ -92,6 +83,16 @@ export class KMultiSelect extends FormAssociatedElement {
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#control ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#control,
+    onBeforePosition: (panel) => {
+      panel.style.width = `${Math.max(220, this.#control.getBoundingClientRect().width)}px`;
+    },
+    onRequestClose: () => {
+      this.open = false;
+    },
   });
 
   constructor() {
@@ -130,7 +131,6 @@ export class KMultiSelect extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTactile?.();
     this.#cleanupTactile = null;
-    this.#cleanupOverlay();
   }
 
   override formResetCallback(): void {
@@ -151,8 +151,8 @@ export class KMultiSelect extends FormAssociatedElement {
     this.#panel = this.renderRoot.querySelector('.panel') as HTMLDivElement;
     this.#sourceSlot = this.renderRoot.querySelector('.source-slot') as HTMLSlotElement;
 
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
-    this.#arrow.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-down') ?? ''}</svg>`;
+    setIcon(this.#clearBtn, 'close');
+    setIcon(this.#arrow, 'chevron-down');
 
     this.#control.addEventListener('click', (e) => {
       if (this.isDisabled || this.readonly) return;
@@ -256,14 +256,15 @@ export class KMultiSelect extends FormAssociatedElement {
     this.#syncFormAndValidity();
     this.#shapeOutline.sync();
 
-    if (this.open && !this.#wasOpen && !disabled && !this.readonly) {
-      this.#openOverlay();
-    } else if ((!this.open || disabled || this.readonly) && this.#wasOpen) {
-      this.#closeOverlay();
-    } else if (this.open) {
+    const shouldOpen = this.open && !disabled && !this.readonly;
+    if (shouldOpen && !this.#overlay.isOpen) {
+      this.#activeIndex = 0;
       this.#renderOptions();
     }
-    this.#wasOpen = this.open && !disabled && !this.readonly;
+    const state = this.#overlay.sync(shouldOpen);
+    if (state === 'unchanged' && shouldOpen) {
+      this.#renderOptions();
+    }
   }
 
   #syncSelectedFromValue(): void {
@@ -309,7 +310,6 @@ export class KMultiSelect extends FormAssociatedElement {
   #renderPills(): void {
     for (const existing of this.#pills.querySelectorAll('.pill')) existing.remove();
     const optionMap = new Map(this.#allOptions().map((o) => [o.value, o.label]));
-    const closeSvg = getIcon('close') ?? '';
     const locked = this.isDisabled || this.readonly;
 
     for (const val of this.#selected) {
@@ -327,7 +327,7 @@ export class KMultiSelect extends FormAssociatedElement {
         rm.type = 'button';
         rm.className = 'pill-remove';
         rm.setAttribute('aria-label', this.localize.term('remove', optionMap.get(val) ?? val));
-        rm.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${closeSvg}</svg>`;
+        setIcon(rm, 'close');
         rm.addEventListener('click', (e) => {
           e.stopPropagation();
           this.#toggleValue(val);
@@ -361,7 +361,6 @@ export class KMultiSelect extends FormAssociatedElement {
       return;
     }
 
-    const checkSvg = getIcon('check') ?? '';
     this.#visibleOptions.forEach((opt, idx) => {
       const selected = this.#selected.includes(opt.value);
       const disabled = this.#isOptionDisabled(opt);
@@ -377,11 +376,11 @@ export class KMultiSelect extends FormAssociatedElement {
       const box = document.createElement('span');
       box.className = 'box';
       box.setAttribute('aria-hidden', 'true');
-      box.innerHTML = `<svg viewBox="0 0 16 16">${checkSvg}</svg>`;
+      setIcon(box, 'check');
 
       const text = document.createElement('span');
       text.className = 'option-label';
-      this.#fillHighlight(text, opt.label, q);
+      fillHighlight(text, opt.label, q);
 
       btn.append(box, text);
       btn.addEventListener('pointerdown', (e) => e.preventDefault());
@@ -424,79 +423,6 @@ export class KMultiSelect extends FormAssociatedElement {
     });
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#panel.classList.remove('closing');
-    }
-    this.#activeIndex = 0;
-    this.#renderOptions();
-    this.#panel.style.width = `${Math.max(220, this.#control.getBoundingClientRect().width)}px`;
-    enterTopLayer(this.#panel);
-    this.#stopPosition = autoPosition(this.#control, this.#panel, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#panel,
-      trigger: this.#control,
-      trapFocus: false,
-      restoreFocus: false,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, false);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#panel.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#panel, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
-  }
-
-  #fillHighlight(el: HTMLElement, text: string, query: string): void {
-    if (!query) {
-      el.textContent = text;
-      return;
-    }
-    const idx = text.toLowerCase().indexOf(query);
-    if (idx === -1) {
-      el.textContent = text;
-      return;
-    }
-    if (idx > 0) el.append(document.createTextNode(text.slice(0, idx)));
-    const mark = document.createElement('mark');
-    mark.className = 'match';
-    mark.textContent = text.slice(idx, idx + query.length);
-    el.append(mark);
-    if (idx + query.length < text.length) {
-      el.append(document.createTextNode(text.slice(idx + query.length)));
-    }
   }
 
   #syncFormAndValidity(): void {

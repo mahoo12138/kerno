@@ -1,7 +1,12 @@
 import { KernoElement, css, define, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import '@kerno/primitives/badge/define';
 import { token } from '@kerno/tokens';
+
+const STAGE_DEFS = [
+  { key: 'awake', label: 'Awake', color: '#f59e0b' },
+  { key: 'rem', label: 'REM', color: '#5f8cff' },
+  { key: 'light', label: 'Light', color: '#2a52d9' },
+  { key: 'deep', label: 'Deep', color: '#1b2f6b' },
+] as const;
 
 const sleepStageBarStyles = css`
   :host {
@@ -50,7 +55,9 @@ const sleepStageBarStyles = css`
 
   .seg {
     height: 100%;
-    transition: opacity 120ms ease, transform 120ms ease;
+    transition:
+      opacity 120ms ease,
+      transform 120ms ease;
     cursor: pointer;
     min-width: 4px;
   }
@@ -146,6 +153,8 @@ export class KSleepStageBar extends KernoElement {
   #scoreEl!: HTMLElement;
   #barEl!: HTMLDivElement;
   #legendEl!: HTMLDivElement;
+  #segEls: HTMLDivElement[] = [];
+  #valEls: HTMLDivElement[] = [];
 
   protected override setup(): void {
     this.#totalEl = this.renderRoot.querySelector('.total') as HTMLSpanElement;
@@ -153,17 +162,48 @@ export class KSleepStageBar extends KernoElement {
     this.#scoreEl = this.renderRoot.querySelector('.score') as HTMLElement;
     this.#barEl = this.renderRoot.querySelector('.bar') as HTMLDivElement;
     this.#legendEl = this.renderRoot.querySelector('.legend') as HTMLDivElement;
+
+    const barFrag = document.createDocumentFragment();
+    const legendFrag = document.createDocumentFragment();
+
+    for (const def of STAGE_DEFS) {
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.style.background = def.color;
+      this.#segEls.push(seg);
+      barFrag.append(seg);
+
+      const card = document.createElement('div');
+      card.className = 'stage-card';
+      const head = document.createElement('div');
+      head.className = 'stage-head';
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = def.color;
+      const lbl = document.createElement('span');
+      lbl.textContent = def.label;
+      head.append(dot, lbl);
+
+      const val = document.createElement('div');
+      val.className = 'stage-val';
+      card.append(head, val);
+      this.#valEls.push(val);
+      legendFrag.append(card);
+    }
+
+    this.#barEl.append(barFrag);
+    this.#legendEl.append(legendFrag);
   }
 
   protected override update(_changed: PropertyValues): void {
-    const stages = [
-      { key: 'awake', label: 'Awake', mins: Math.max(0, this.awake), color: '#f59e0b' },
-      { key: 'rem', label: 'REM', mins: Math.max(0, this.rem), color: '#5f8cff' },
-      { key: 'light', label: 'Light', mins: Math.max(0, this.light), color: '#2a52d9' },
-      { key: 'deep', label: 'Deep', mins: Math.max(0, this.deep), color: '#1b2f6b' },
+    const minsList = [
+      Math.max(0, this.awake),
+      Math.max(0, this.rem),
+      Math.max(0, this.light),
+      Math.max(0, this.deep),
     ];
-    const total = stages.reduce((s, st) => s + st.mins, 0) || 1;
-    const asleep = Math.max(0, this.rem) + Math.max(0, this.light) + Math.max(0, this.deep);
+    const total = minsList.reduce((s, m) => s + m, 0) || 1;
+    const asleep = minsList[1]! + minsList[2]! + minsList[3]!;
 
     this.#totalEl.textContent = formatMins(asleep);
     this.#rangeEl.textContent =
@@ -177,24 +217,16 @@ export class KSleepStageBar extends KernoElement {
       `Sleep duration ${formatMins(asleep)}: Awake ${this.awake}m, REM ${this.rem}m, Light ${this.light}m, Deep ${this.deep}m`,
     );
 
-    this.#barEl.innerHTML = stages
-      .filter((s) => s.mins > 0)
-      .map((s) => {
-        const pct = (s.mins / total) * 100;
-        return `<div class="seg" style="flex:${pct.toFixed(2)};background:${s.color}" title="${s.label}: ${formatMins(s.mins)} (${Math.round(pct)}%)"></div>`;
-      })
-      .join('');
-
-    this.#legendEl.innerHTML = stages
-      .map((s) => {
-        const pct = Math.round((s.mins / total) * 100);
-        return `
-          <div class="stage-card">
-            <div class="stage-head"><span class="dot" style="background:${s.color}"></span><span>${s.label}</span></div>
-            <div class="stage-val">${formatMins(s.mins)} · ${pct}%</div>
-          </div>`;
-      })
-      .join('');
+    for (let i = 0; i < STAGE_DEFS.length; i++) {
+      const def = STAGE_DEFS[i]!;
+      const mins = minsList[i]!;
+      const pct = (mins / total) * 100;
+      const seg = this.#segEls[i]!;
+      seg.hidden = mins <= 0;
+      seg.style.flex = pct.toFixed(2);
+      seg.title = `${def.label}: ${formatMins(mins)} (${Math.round(pct)}%)`;
+      this.#valEls[i]!.textContent = `${formatMins(mins)} · ${Math.round(pct)}%`;
+    }
   }
 }
 

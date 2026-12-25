@@ -31,6 +31,11 @@
       "source": "./src/index.ts",
       "default": "./dist/index.js"
     },
+    "./i18n-core": {
+      "types": "./dist/i18n-core.d.ts",
+      "source": "./src/i18n-core.ts",
+      "default": "./dist/i18n-core.js"
+    },
     "./locales/zh-CN": {
       "types": "./dist/locales/zh-CN.d.ts",
       "source": "./src/locales/zh-CN.ts",
@@ -45,8 +50,5 @@
   ],
   "scripts": {
     "build": "tsc -b"
-  },
-  "dependencies": {
-    "tslib": "^2.9.1"
   }
 }

@@ -1,21 +1,16 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
   prop,
   setLabels,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import {
   addDaysIso,
   addMonths,
@@ -74,8 +69,6 @@ export class KDatePicker extends FormAssociatedElement {
   accessor firstDayOfWeek: 0 | 1 = 1;
   @prop({ type: Boolean, reflect: true }) accessor open = false;
 
-  readonly #overlayId = uniqueId('k-datepicker');
-
   #trigger!: HTMLButtonElement;
   #display!: HTMLSpanElement;
   #clearBtn!: HTMLSpanElement;
@@ -94,9 +87,6 @@ export class KDatePicker extends FormAssociatedElement {
   #focusedIso = todayIso();
   #hoverIso = '';
   #pickingEnd = false;
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultStart = '';
@@ -106,6 +96,14 @@ export class KDatePicker extends FormAssociatedElement {
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#trigger ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#trigger,
+    restoreFocus: true,
+    onRequestClose: () => {
+      this.open = false;
+    },
   });
 
   constructor() {
@@ -128,7 +126,6 @@ export class KDatePicker extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTactile?.();
     this.#cleanupTactile = null;
-    this.#cleanupOverlay();
   }
 
   override formResetCallback(): void {
@@ -153,10 +150,10 @@ export class KDatePicker extends FormAssociatedElement {
     this.#todayBtn = this.renderRoot.querySelector('.today-btn') as HTMLButtonElement;
     this.#clearFooterBtn = this.renderRoot.querySelector('.clear-footer-btn') as HTMLButtonElement;
 
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
-    this.#calIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('calendar') ?? ''}</svg>`;
-    this.#prevBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-left') ?? ''}</svg>`;
-    this.#nextBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-right') ?? ''}</svg>`;
+    setIcon(this.#clearBtn, 'close');
+    setIcon(this.#calIcon, 'calendar');
+    setIcon(this.#prevBtn, 'chevron-left');
+    setIcon(this.#nextBtn, 'chevron-right');
 
     this.#cleanupTactile = attachDelegatedTactile(
       this.#panel,
@@ -255,12 +252,31 @@ export class KDatePicker extends FormAssociatedElement {
 
     if (disabled && this.open) this.open = false;
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
-      this.#openOverlay();
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      this.#closeOverlay();
+    if (this.open && !this.#overlay.isOpen) {
+      const seed =
+        parseIsoDate(this.mode === 'range' ? this.startValue : this.value) ??
+        parseIsoDate(todayIso())!;
+      this.#view = 'days';
+      this.#viewYear = seed.year;
+      this.#viewMonth = seed.month;
+      this.#focusedIso = (this.mode === 'range' ? this.startValue : this.value) || todayIso();
+      this.#hoverIso = '';
+      this.#pickingEnd = false;
+      this.#renderCalendar();
+    }
+    const state = this.#overlay.sync(this.open);
+    if (state === 'opened') {
+      queueMicrotask(() => {
+        if (!this.open) return;
+        const target =
+          this.#calBody.querySelector<HTMLButtonElement>(
+            `button[data-iso="${this.#focusedIso}"]`,
+          ) ?? this.#calBody.querySelector<HTMLButtonElement>('button:not(:disabled)');
+        target?.focus();
+      });
+    } else if (state === 'closed') {
+      this.#hoverIso = '';
+      this.#pickingEnd = false;
     } else if (this.open) {
       this.#renderCalendar();
     }
@@ -284,79 +300,6 @@ export class KDatePicker extends FormAssociatedElement {
       return '';
     }
     return this.value;
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#panel.classList.remove('closing');
-    }
-
-    const seed =
-      parseIsoDate(this.mode === 'range' ? this.startValue : this.value) ??
-      parseIsoDate(todayIso())!;
-    this.#view = 'days';
-    this.#viewYear = seed.year;
-    this.#viewMonth = seed.month;
-    this.#focusedIso = (this.mode === 'range' ? this.startValue : this.value) || todayIso();
-    this.#hoverIso = '';
-    this.#pickingEnd = false;
-
-    this.#renderCalendar();
-    enterTopLayer(this.#panel);
-    this.#stopPosition = autoPosition(this.#trigger, this.#panel, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#panel,
-      trigger: this.#trigger,
-      trapFocus: false,
-      restoreFocus: true,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
-
-    queueMicrotask(() => {
-      if (!this.open) return;
-      const target =
-        this.#calBody.querySelector<HTMLButtonElement>(`button[data-iso="${this.#focusedIso}"]`) ??
-        this.#calBody.querySelector<HTMLButtonElement>('button:not(:disabled)');
-      target?.focus();
-    });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, true);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#hoverIso = '';
-    this.#pickingEnd = false;
-
-    this.#panel.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#panel, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
   }
 
   #stepView(dir: 1 | -1): void {

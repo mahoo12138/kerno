@@ -1,6 +1,6 @@
 import { KernoElement, emit, prop, uniqueId, type PropertyValues } from '@kerno/core';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { accordionItemStyles, accordionStyles } from './accordion.styles.js';
 
 export interface AccordionToggleDetail {
@@ -75,7 +75,7 @@ export class KAccordionItem extends KernoElement {
     this.#trigger.setAttribute('aria-controls', this.#panelId);
     this.#panel.id = this.#panelId;
     this.#panel.setAttribute('aria-labelledby', this.#triggerId);
-    this.#chevron.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-down') ?? ''}</svg>`;
+    setIcon(this.#chevron, 'chevron-down');
 
     this.#headerSlot.addEventListener('slotchange', () => this.#syncHeading());
 

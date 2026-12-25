@@ -71,7 +71,9 @@ export type CoreIconName = keyof typeof CORE_ICONS;
 export type BuiltinIconName = CoreIconName | KernoIconName;
 
 const registry = new Map<string, string>(Object.entries(CORE_ICONS));
+const svgProtoCache = new Map<string, SVGSVGElement>();
 const listeners = new Set<(name: string) => void>();
+let svgParseBox: HTMLDivElement | null = null;
 
 let extendedLoadPromise: Promise<void> | null = null;
 
@@ -97,6 +99,7 @@ export function loadExtendedIcons(): Promise<void> {
 export function registerIcon(name: string, svg: string): void {
   const key = name.trim();
   if (!key) return;
+  svgProtoCache.delete(key);
   registry.set(key, svg.trim());
   for (const fn of listeners) fn(key);
 }
@@ -127,4 +130,49 @@ export function listIcons(): string[] {
 export function onIconRegistered(listener: (name: string) => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/**
+ * Returns a fresh `<svg>` element cloned from a parsed-once prototype for
+ * `name`, avoiding repeated HTML/SVG string parsing across lists, tables, and
+ * control chrome. Returns `null` when `name` is unregistered or in SSR.
+ */
+export function createIconSvg(name: string): SVGSVGElement | null {
+  const key = name.trim();
+  if (!key || typeof document === 'undefined') return null;
+  let proto = svgProtoCache.get(key);
+  if (!proto) {
+    const raw = registry.get(key);
+    if (!raw) return null;
+    if (raw.startsWith('<svg')) {
+      svgParseBox ??= document.createElement('div');
+      svgParseBox.innerHTML = raw;
+      const parsed = svgParseBox.firstElementChild;
+      svgParseBox.textContent = '';
+      if (!(parsed instanceof SVGSVGElement)) return null;
+      if (!parsed.hasAttribute('aria-hidden')) parsed.setAttribute('aria-hidden', 'true');
+      if (!parsed.hasAttribute('focusable')) parsed.setAttribute('focusable', 'false');
+      proto = parsed;
+    } else {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 16 16');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('focusable', 'false');
+      svg.innerHTML = raw;
+      proto = svg;
+    }
+    svgProtoCache.set(key, proto);
+  }
+  return proto.cloneNode(true) as SVGSVGElement;
+}
+
+/**
+ * Replaces `target`'s children with a cloned `<svg>` for `name` (or clears
+ * `target` when `name` is empty or unregistered).
+ */
+export function setIcon(target: Element, name: string | null | undefined): SVGSVGElement | null {
+  const svg = name ? createIconSvg(name) : null;
+  if (svg) target.replaceChildren(svg);
+  else target.replaceChildren();
+  return svg;
 }

@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './define.js';
-import { KIcon, hasIcon, listIcons, loadExtendedIcons, registerIcon } from './index.js';
+import {
+  KIcon,
+  createIconSvg,
+  hasIcon,
+  listIcons,
+  loadExtendedIcons,
+  registerIcon,
+  setIcon,
+} from './index.js';
 
 const mount = async (html: string): Promise<KIcon> => {
   document.body.innerHTML = html;
@@ -33,13 +41,27 @@ describe('<k-icon>', () => {
     expect(el.hasAttribute('aria-hidden')).toBe(false);
   });
 
-  it('supports custom registered icons and late registration updates', async () => {
+  it('supports custom registered icons, prototype cloning cache, and late registration updates', async () => {
     const el = await mount('<k-icon name="custom-bolt" size="24px"></k-icon>');
     expect(el.shadowRoot!.querySelector('[part="svg"]')).toBeNull();
 
     registerIcon('custom-bolt', '<path d="M9 2L3 9h5l-1 5 6-7H8l1-5z"/>');
     expect(el.shadowRoot!.querySelector('[part="svg"] path')).not.toBeNull();
     expect(getComputedStyle(el).width).toBe('24px');
+
+    const a = createIconSvg('custom-bolt');
+    const b = createIconSvg('custom-bolt');
+    expect(a).not.toBeNull();
+    expect(b).not.toBeNull();
+    expect(a).not.toBe(b);
+    expect(a!.isEqualNode(b)).toBe(true);
+
+    // Overriding invalidates the cached prototype
+    registerIcon('custom-bolt', '<circle cx="8" cy="8" r="5"/>');
+    const box = document.createElement('span');
+    setIcon(box, 'custom-bolt');
+    expect(box.querySelector('circle')).not.toBeNull();
+    expect(box.querySelector('path')).toBeNull();
   });
 
   it('prefers custom slotted SVG over named icon', async () => {

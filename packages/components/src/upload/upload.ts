@@ -7,7 +7,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { uploadStyles } from './upload.styles.js';
 
 export type UploadFileStatus = 'ready' | 'uploading' | 'done' | 'error';
@@ -215,7 +215,7 @@ export class KUpload extends FormAssociatedElement {
     this.#dropHint = this.renderRoot.querySelector('.drop-hint') as HTMLSpanElement;
     this.#list = this.renderRoot.querySelector('.list') as HTMLUListElement;
 
-    this.#dropIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('upload') ?? ''}</svg>`;
+    setIcon(this.#dropIcon, 'upload');
 
     this.#cleanupTactile = attachTactileFeedback(this.#dropzone, {
       maxTilt: 1.5,
@@ -286,7 +286,7 @@ export class KUpload extends FormAssociatedElement {
       const icon = document.createElement('span');
       icon.className = 'file-icon';
       icon.setAttribute('aria-hidden', 'true');
-      icon.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('file') ?? ''}</svg>`;
+      setIcon(icon, 'file');
 
       const meta = document.createElement('div');
       meta.className = 'file-meta';
@@ -327,7 +327,7 @@ export class KUpload extends FormAssociatedElement {
       removeBtn.className = 'remove-btn';
       removeBtn.disabled = this.isDisabled;
       removeBtn.setAttribute('aria-label', this.localize.term('remove', entry.file.name));
-      removeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('trash') ?? ''}</svg>`;
+      setIcon(removeBtn, 'trash');
       removeBtn.addEventListener('click', () => this.removeFile(entry.id));
 
       li.append(icon, meta, removeBtn);

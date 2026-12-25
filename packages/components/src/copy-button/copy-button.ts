@@ -7,7 +7,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { copyButtonStyles } from './copy-button.styles.js';
 
 export type CopyButtonVariant = 'standard' | 'accent' | 'subtle';
@@ -142,7 +142,7 @@ export class KCopyButton extends KernoElement {
   protected override update(_changed: PropertyValues): void {
     this.#btn.disabled = this.disabled;
     const iconName = this.copied ? 'check' : 'copy';
-    this.#iconEl.innerHTML = `<svg viewBox="0 0 16 16">${getIcon(iconName) ?? ''}</svg>`;
+    setIcon(this.#iconEl, iconName);
     this.#syncText();
   }
 

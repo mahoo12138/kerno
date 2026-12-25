@@ -1,5 +1,10 @@
-import { isServer, type ReactiveController, type ReactiveControllerHost } from '@kerno/core';
-import { prefersReducedMotion } from '../motion/index.js';
+import {
+  isServer,
+  prefersReducedMotion,
+  type ReactiveController,
+  type ReactiveControllerHost,
+} from '@kerno/core';
+import { cancelFrame, scheduleFrame } from '../surface/scheduler.js';
 
 export type TiltMode = 'absolute' | 'relative';
 
@@ -28,6 +33,24 @@ export interface TiltTransform {
   translateZ?: number;
   scale: number;
   cssTransform: string;
+}
+
+function createWindowRelease(onRelease: () => void): { arm(): void; disarm(): void } {
+  let active = false;
+  return {
+    arm() {
+      if (isServer || active) return;
+      active = true;
+      window.addEventListener('pointerup', onRelease, { passive: true });
+      window.addEventListener('pointercancel', onRelease, { passive: true });
+    },
+    disarm() {
+      if (!active) return;
+      active = false;
+      window.removeEventListener('pointerup', onRelease);
+      window.removeEventListener('pointercancel', onRelease);
+    },
+  };
 }
 
 /**
@@ -132,6 +155,7 @@ export class PressureController implements ReactiveController {
   #options: PressureOptions;
   #listening = false;
   #pressed = false;
+  readonly #windowRelease = createWindowRelease(() => this.reset());
 
   constructor(host: ReactiveControllerHost & HTMLElement, options: PressureOptions = {}) {
     this.host = host;
@@ -184,6 +208,7 @@ export class PressureController implements ReactiveController {
       opts,
     );
     this.#pressed = true;
+    this.#windowRelease.arm();
     if (this.#options.onTransform) {
       this.#options.onTransform(cssTransform);
     } else {
@@ -192,6 +217,7 @@ export class PressureController implements ReactiveController {
   }
 
   reset(): void {
+    this.#windowRelease.disarm();
     if (!this.#pressed) return;
     this.#pressed = false;
     if (this.#options.onTransform) {
@@ -215,8 +241,6 @@ export class PressureController implements ReactiveController {
     if (this.#enabled && this.host.isConnected && !this.#listening) {
       this.#listening = true;
       this.host.addEventListener('pointerdown', this.#onPointerDown);
-      window.addEventListener('pointerup', this.#onPointerUp, { passive: true });
-      window.addEventListener('pointercancel', this.#onPointerUp, { passive: true });
     } else if ((!this.#enabled || !this.host.isConnected) && this.#listening) {
       this.#removeListeners();
     }
@@ -226,18 +250,13 @@ export class PressureController implements ReactiveController {
     if (!this.#listening) return;
     this.#listening = false;
     this.host.removeEventListener('pointerdown', this.#onPointerDown);
-    window.removeEventListener('pointerup', this.#onPointerUp);
-    window.removeEventListener('pointercancel', this.#onPointerUp);
+    this.#windowRelease.disarm();
   }
 
   #onPointerDown = (event: PointerEvent): void => {
     if (event.button !== 0) return;
     const rect = this.host.getBoundingClientRect();
     this.pressAt(event.clientX - rect.left, event.clientY - rect.top);
-  };
-
-  #onPointerUp = (): void => {
-    this.reset();
   };
 }
 
@@ -331,24 +350,43 @@ export function attachTactileFeedback(el: HTMLElement, options: TactileOptions =
   const enableRipple = options.ripple ?? true;
   const trackHover = options.hoverLight ?? true;
   let pressed = false;
+  let pendingClientX = 0;
+  let pendingClientY = 0;
+  let hoverActive = false;
+
+  const flushHoverLight = (): void => {
+    if (!hoverActive) return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--_kx', `${(pendingClientX - rect.left).toFixed(1)}px`);
+    el.style.setProperty('--_ky', `${(pendingClientY - rect.top).toFixed(1)}px`);
+  };
 
   const release = (): void => {
+    windowRelease.disarm();
     if (!pressed) return;
     pressed = false;
     delete el.dataset.pressing;
     el.style.transform = '';
   };
+  const windowRelease = createWindowRelease(release);
 
   const onPointerMove = (e: PointerEvent): void => {
     if (!trackHover || isElDisabled(el, options.isDisabled)) return;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--_kx', `${(e.clientX - rect.left).toFixed(1)}px`);
-    el.style.setProperty('--_ky', `${(e.clientY - rect.top).toFixed(1)}px`);
-    el.dataset.hovering = '';
+    pendingClientX = e.clientX;
+    pendingClientY = e.clientY;
+    if (!hoverActive) {
+      hoverActive = true;
+      el.dataset.hovering = '';
+    }
+    scheduleFrame(flushHoverLight);
   };
 
   const onPointerLeave = (): void => {
-    delete el.dataset.hovering;
+    if (hoverActive) {
+      hoverActive = false;
+      cancelFrame(flushHoverLight);
+      delete el.dataset.hovering;
+    }
     release();
   };
 
@@ -370,6 +408,7 @@ export function attachTactileFeedback(el: HTMLElement, options: TactileOptions =
       pressed = true;
       el.dataset.pressing = '';
       el.style.transform = cssTransform;
+      windowRelease.arm();
     }
   };
 
@@ -385,22 +424,24 @@ export function attachTactileFeedback(el: HTMLElement, options: TactileOptions =
     }
   };
 
-  el.addEventListener('pointermove', onPointerMove, { passive: true });
+  if (trackHover) {
+    el.addEventListener('pointermove', onPointerMove, { passive: true });
+  }
   el.addEventListener('pointerleave', onPointerLeave, { passive: true });
   el.addEventListener('pointerdown', onPointerDown, { passive: true });
   el.addEventListener('keydown', onKeyDown, { passive: true });
-  window.addEventListener('pointerup', release, { passive: true });
-  window.addEventListener('pointercancel', release, { passive: true });
 
   return () => {
+    hoverActive = false;
+    cancelFrame(flushHoverLight);
     release();
     delete el.dataset.hovering;
-    el.removeEventListener('pointermove', onPointerMove);
+    if (trackHover) {
+      el.removeEventListener('pointermove', onPointerMove);
+    }
     el.removeEventListener('pointerleave', onPointerLeave);
     el.removeEventListener('pointerdown', onPointerDown);
     el.removeEventListener('keydown', onKeyDown);
-    window.removeEventListener('pointerup', release);
-    window.removeEventListener('pointercancel', release);
   };
 }
 
@@ -424,6 +465,15 @@ export function attachDelegatedTactile(
 
   let hoveredEl: HTMLElement | null = null;
   let pressedEl: HTMLElement | null = null;
+  let pendingClientX = 0;
+  let pendingClientY = 0;
+
+  const flushDelegatedHover = (): void => {
+    if (!hoveredEl || !hoveredEl.isConnected) return;
+    const rect = hoveredEl.getBoundingClientRect();
+    hoveredEl.style.setProperty('--_kx', `${(pendingClientX - rect.left).toFixed(1)}px`);
+    hoveredEl.style.setProperty('--_ky', `${(pendingClientY - rect.top).toFixed(1)}px`);
+  };
 
   const findItem = (target: EventTarget | null): HTMLElement | null => {
     if (!(target instanceof Element)) return null;
@@ -432,6 +482,7 @@ export function attachDelegatedTactile(
   };
 
   const clearHover = (): void => {
+    cancelFrame(flushDelegatedHover);
     if (hoveredEl) {
       delete hoveredEl.dataset.hovering;
       hoveredEl = null;
@@ -439,12 +490,14 @@ export function attachDelegatedTactile(
   };
 
   const release = (): void => {
+    windowRelease.disarm();
     if (pressedEl) {
       delete pressedEl.dataset.pressing;
       pressedEl.style.transform = '';
       pressedEl = null;
     }
   };
+  const windowRelease = createWindowRelease(release);
 
   const onPointerMove = (e: PointerEvent): void => {
     if (!trackHover) return;
@@ -455,13 +508,16 @@ export function attachDelegatedTactile(
     }
     if (!item || isElDisabled(item, options.isDisabled)) {
       hoveredEl = null;
+      cancelFrame(flushDelegatedHover);
       return;
     }
-    hoveredEl = item;
-    const rect = item.getBoundingClientRect();
-    item.style.setProperty('--_kx', `${(e.clientX - rect.left).toFixed(1)}px`);
-    item.style.setProperty('--_ky', `${(e.clientY - rect.top).toFixed(1)}px`);
-    item.dataset.hovering = '';
+    if (hoveredEl !== item) {
+      hoveredEl = item;
+      item.dataset.hovering = '';
+    }
+    pendingClientX = e.clientX;
+    pendingClientY = e.clientY;
+    scheduleFrame(flushDelegatedHover);
   };
 
   const onPointerLeave = (): void => {
@@ -490,22 +546,23 @@ export function attachDelegatedTactile(
       pressedEl = item;
       item.dataset.pressing = '';
       item.style.transform = cssTransform;
+      windowRelease.arm();
     }
   };
 
-  container.addEventListener('pointermove', onPointerMove, { passive: true });
+  if (trackHover) {
+    container.addEventListener('pointermove', onPointerMove, { passive: true });
+  }
   container.addEventListener('pointerleave', onPointerLeave, { passive: true });
   container.addEventListener('pointerdown', onPointerDown, { passive: true });
-  window.addEventListener('pointerup', release, { passive: true });
-  window.addEventListener('pointercancel', release, { passive: true });
 
   return () => {
     clearHover();
     release();
-    container.removeEventListener('pointermove', onPointerMove);
+    if (trackHover) {
+      container.removeEventListener('pointermove', onPointerMove);
+    }
     container.removeEventListener('pointerleave', onPointerLeave);
     container.removeEventListener('pointerdown', onPointerDown);
-    window.removeEventListener('pointerup', release);
-    window.removeEventListener('pointercancel', release);
   };
 }

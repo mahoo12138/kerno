@@ -45,14 +45,16 @@ export const progressStyles = css`
 
   .bar {
     height: 100%;
-    width: 0%;
+    width: 100%;
     border-radius: ${token('radius.full')};
     background: var(--k-progress-fill-bg, var(--_fill));
-    transition: width ${token('motion.duration.normal')} ${token('motion.easing.decelerate')};
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
+    transition: transform ${token('motion.duration.normal')} ${token('motion.easing.decelerate')};
   }
 
   :host([indeterminate]) .bar {
-    width: 40% !important;
+    width: 40%;
     animation: k-progress-indeterminate ${token('motion.loop.indeterminate')}
       ${token('motion.easing.standard')} infinite;
   }

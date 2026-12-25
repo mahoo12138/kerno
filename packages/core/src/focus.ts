@@ -11,20 +11,8 @@ export function uniqueId(prefix = 'k'): string {
   return `${prefix}-${(++idCounter().value).toString(36)}`;
 }
 
-const FOCUSABLE = [
-  'a[href]',
-  'area[href]',
-  'button',
-  'input',
-  'select',
-  'textarea',
-  'iframe',
-  'audio[controls]',
-  'video[controls]',
-  'summary',
-  '[contenteditable]:not([contenteditable="false"])',
-  '[tabindex]',
-].join(',');
+const FOCUSABLE =
+  'a[href],area[href],button,input,select,textarea,iframe,audio[controls],video[controls],summary,[contenteditable]:not([contenteditable="false"]),[tabindex]';
 
 function isHidden(el: HTMLElement): boolean {
   if (el.hidden || el.closest('[inert]')) return true;
@@ -47,22 +35,17 @@ export function isTabbable(el: Element): el is HTMLElement {
  */
 export function getTabbableElements(root: Element | ShadowRoot | Document): HTMLElement[] {
   const result: HTMLElement[] = [];
-
   const visit = (node: Node): void => {
     if (node instanceof Element) {
       if (isTabbable(node)) result.push(node);
       if (node instanceof HTMLSlotElement) {
         node.assignedElements({ flatten: true }).forEach(visit);
-        if (node.assignedNodes().length > 0) return;
+        if (node.assignedNodes().length) return;
       }
-      if (node.shadowRoot) {
-        visit(node.shadowRoot);
-        return;
-      }
+      if (node.shadowRoot) return visit(node.shadowRoot);
     }
-    for (const child of node.childNodes) visit(child);
+    node.childNodes.forEach(visit);
   };
-
   visit(root);
   return result;
 }

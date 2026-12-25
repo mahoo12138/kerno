@@ -1,17 +1,12 @@
 import {
   KernoElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
   getActiveElement,
-  overlayManager,
   prop,
-  uniqueId,
   type Placement,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, prefersReducedMotion, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController, selectionExit } from '@kerno/effects/motion';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
@@ -190,19 +185,32 @@ export class KDropdown extends KernoElement {
   accessor closeOnSelect = true;
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
 
-  readonly #overlayId = uniqueId('k-dropdown');
-
   #triggerEl!: HTMLSpanElement;
   #triggerSlot!: HTMLSlotElement;
   #panel!: HTMLDivElement;
-  #stopPositioning: (() => void) | null = null;
-  #wasOpen = false;
   #closingFromSelect = false;
-  #exitAnim: MotionHandle | null = null;
-  #exitWebAnim: Animation | null = null;
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#panel ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#getAnchorElement(),
+    getTrigger: () => this.#triggerEl,
+    getPlacement: () => this.placement,
+    getOffset: () => this.offset,
+    restoreFocus: true,
+    onBeforePosition: () => {
+      this.#shapeOutline.sync();
+    },
+    onRequestClose: () => {
+      this.open = false;
+    },
+    exit: (panel) => {
+      const fromSelect = this.#closingFromSelect;
+      this.#closingFromSelect = false;
+      return selectionExit(panel, fromSelect);
+    },
   });
 
   constructor() {
@@ -213,13 +221,6 @@ export class KDropdown extends KernoElement {
         this.open = false;
       }
     });
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.#cancelExit();
-    this.#cleanup(false);
-    this.#wasOpen = false;
   }
 
   show(): void {
@@ -269,44 +270,19 @@ export class KDropdown extends KernoElement {
       this.#shapeOutline.sync();
     }
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
+    if (this.open && !this.#overlay.isOpen) {
       this.#closingFromSelect = false;
-      this.#cancelExit();
-      enterTopLayer(this.#panel);
-      this.#shapeOutline.sync();
-      const anchor = this.#getAnchorElement();
-      this.#stopPositioning = autoPosition(anchor, this.#panel, {
-        placement: this.placement,
-        offset: this.offset,
-      });
-      overlayManager.add({
-        id: this.#overlayId,
-        content: this.#panel,
-        trigger: this.#triggerEl,
-        trapFocus: false,
-        lockScroll: false,
-        restoreFocus: true,
-        closeOnEscape: true,
-        closeOnOutsideClick: true,
-        onRequestClose: () => {
-          this.open = false;
-        },
-      });
-      slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
+    }
+    const state = this.#overlay.sync(this.open);
+    if (state === 'opened') {
       queueMicrotask(() => {
         if (!this.open) return;
         const first = this.getItems().find((i) => !i.disabled);
         first?.focus();
       });
       emit(this, 'k-open');
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      const fromSelect = this.#closingFromSelect;
-      this.#closingFromSelect = false;
-      overlayManager.remove(this.#overlayId);
+    } else if (state === 'closed') {
       emit(this, 'k-close');
-      this.#playExit(fromSelect);
     }
   }
 
@@ -320,50 +296,5 @@ export class KDropdown extends KernoElement {
       target.setAttribute('aria-expanded', this.open ? 'true' : 'false');
       target.setAttribute('aria-haspopup', 'menu');
     }
-  }
-
-  #playExit(fromSelection: boolean): void {
-    this.#panel.classList.add('closing');
-    const finishExit = (): void => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      this.#stopPositioning?.();
-      this.#stopPositioning = null;
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-      this.#exitWebAnim = null;
-    };
-
-    if (fromSelection && !prefersReducedMotion() && typeof this.#panel.animate === 'function') {
-      const anim = this.#panel.animate(
-        [
-          { opacity: 1, transform: 'translateY(0)' },
-          { opacity: 0, transform: 'translateY(-3px)' },
-        ],
-        { delay: 110, duration: 150, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
-      );
-      this.#exitWebAnim = anim;
-      void anim.finished.then(finishExit, () => {});
-      return;
-    }
-
-    const anim = fadeOut(this.#panel, { duration: 'fast' });
-    this.#exitAnim = anim;
-    void anim.finished.then(finishExit);
-  }
-
-  #cancelExit(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#exitWebAnim?.cancel();
-    this.#exitWebAnim = null;
-    this.#panel?.classList.remove('closing');
-  }
-
-  #cleanup(restoreFocus = true): void {
-    this.#stopPositioning?.();
-    this.#stopPositioning = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, restoreFocus);
   }
 }

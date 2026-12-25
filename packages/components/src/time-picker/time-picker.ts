@@ -1,21 +1,16 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
   prop,
   setLabels,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import {
   formatTimeDisplay,
   formatTimeValue,
@@ -69,8 +64,6 @@ export class KTimePicker extends FormAssociatedElement {
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
   @prop({ type: Boolean, reflect: true }) accessor open = false;
 
-  readonly #overlayId = uniqueId('k-timepicker');
-
   #trigger!: HTMLButtonElement;
   #display!: HTMLSpanElement;
   #clearBtn!: HTMLSpanElement;
@@ -81,9 +74,6 @@ export class KTimePicker extends FormAssociatedElement {
   #doneBtn!: HTMLButtonElement;
 
   #draft: TimeParts = { hours: 9, minutes: 0, seconds: 0 };
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
@@ -91,6 +81,14 @@ export class KTimePicker extends FormAssociatedElement {
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#trigger ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#trigger,
+    restoreFocus: true,
+    onRequestClose: () => {
+      this.open = false;
+    },
   });
 
   constructor() {
@@ -111,7 +109,6 @@ export class KTimePicker extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTactile?.();
     this.#cleanupTactile = null;
-    this.#cleanupOverlay();
   }
 
   override formResetCallback(): void {
@@ -130,8 +127,8 @@ export class KTimePicker extends FormAssociatedElement {
     this.#nowBtn = this.renderRoot.querySelector('.now-btn') as HTMLButtonElement;
     this.#doneBtn = this.renderRoot.querySelector('.done-btn') as HTMLButtonElement;
 
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
-    this.#clockIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('clock') ?? ''}</svg>`;
+    setIcon(this.#clearBtn, 'close');
+    setIcon(this.#clockIcon, 'clock');
 
     this.#cleanupTactile = attachDelegatedTactile(this.#panel, '.cell, .footer-btn', {
       maxTilt: 3,
@@ -202,13 +199,21 @@ export class KTimePicker extends FormAssociatedElement {
 
     if (disabled && this.open) this.open = false;
 
-    if (this.open && !this.#wasOpen) {
-      this.#wasOpen = true;
-      this.#openOverlay();
-    } else if (!this.open && this.#wasOpen) {
-      this.#wasOpen = false;
-      this.#closeOverlay();
-    } else if (this.open) {
+    if (this.open && !this.#overlay.isOpen) {
+      this.#draft = parseTimeValue(this.value) ?? { hours: 9, minutes: 0, seconds: 0 };
+      this.#renderColumns();
+    }
+    const state = this.#overlay.sync(this.open);
+    if (state === 'opened') {
+      queueMicrotask(() => {
+        if (!this.open) return;
+        for (const selected of this.#columnsEl.querySelectorAll<HTMLElement>(
+          '[aria-selected="true"]',
+        )) {
+          selected.scrollIntoView({ block: 'center' });
+        }
+      });
+    } else if (state === 'unchanged' && this.open) {
       this.#renderColumns();
     }
 
@@ -222,67 +227,6 @@ export class KTimePicker extends FormAssociatedElement {
     ) {
       this.#shapeOutline.sync();
     }
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#panel.classList.remove('closing');
-    }
-    this.#draft = parseTimeValue(this.value) ?? { hours: 9, minutes: 0, seconds: 0 };
-    this.#renderColumns();
-    enterTopLayer(this.#panel);
-    this.#stopPosition = autoPosition(this.#trigger, this.#panel, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#panel,
-      trigger: this.#trigger,
-      trapFocus: false,
-      restoreFocus: true,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
-
-    queueMicrotask(() => {
-      if (!this.open) return;
-      for (const selected of this.#columnsEl.querySelectorAll<HTMLElement>(
-        '[aria-selected="true"]',
-      )) {
-        selected.scrollIntoView({ block: 'center' });
-      }
-    });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, true);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#panel.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#panel, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
   }
 
   #renderColumns(): void {

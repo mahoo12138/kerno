@@ -9,3 +9,13 @@ export const isServer: boolean =
 export const HTMLElementBase: typeof HTMLElement = isServer
   ? (class {} as unknown as typeof HTMLElement)
   : HTMLElement;
+
+let reducedMotionQuery: MediaQueryList | null = null;
+
+/** Checks whether reduced motion is requested by the user or explicit override. */
+export function prefersReducedMotion(override?: boolean): boolean {
+  if (typeof override === 'boolean') return override;
+  if (isServer || typeof window.matchMedia !== 'function') return false;
+  reducedMotionQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)');
+  return reducedMotionQuery.matches;
+}

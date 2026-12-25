@@ -1,7 +1,6 @@
 import { KernoElement, css, define, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import type { CornerKind, KSurface } from '@kerno/effects';
-import '@kerno/primitives/badge/define';
+import type { CornerKind } from '@kerno/effects/shape';
+import type { KSurface } from '@kerno/effects/surface';
 import { token } from '@kerno/tokens';
 
 const heroBannerStyles = css`

@@ -1,3 +1,5 @@
+import '@kerno/effects/surface/define';
+import '@kerno/primitives/badge/define';
 import { defineVitalCard, KVitalCard } from './vital-card.js';
 
 defineVitalCard();

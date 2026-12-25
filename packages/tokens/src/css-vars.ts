@@ -10,13 +10,21 @@ export type CSSVarName = `--${typeof PREFIX}-${string}`;
 
 const kebab = (segment: string): string => segment.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 
+const tokenNameCache = new Map<string, CSSVarName>();
+const tokenVarCache = new Map<string, string>();
+
 /**
  * Custom property name for a token path.
  *
  * @example tokenName('color.accent.default') // '--k-color-accent-default'
  */
 export function tokenName(path: TokenPath): CSSVarName {
-  return `--${PREFIX}-${path.split('.').map(kebab).join('-')}`;
+  let cached = tokenNameCache.get(path);
+  if (!cached) {
+    cached = `--${PREFIX}-${path.split('.').map(kebab).join('-')}`;
+    tokenNameCache.set(path, cached);
+  }
+  return cached;
 }
 
 /**
@@ -26,9 +34,15 @@ export function tokenName(path: TokenPath): CSSVarName {
  * @example token('radius.md') // 'var(--k-radius-md)'
  */
 export function token(path: TokenPath, fallback?: string): string {
-  return fallback === undefined
-    ? `var(${tokenName(path)})`
-    : `var(${tokenName(path)}, ${fallback})`;
+  if (fallback !== undefined) {
+    return `var(${tokenName(path)}, ${fallback})`;
+  }
+  let cached = tokenVarCache.get(path);
+  if (!cached) {
+    cached = `var(${tokenName(path)})`;
+    tokenVarCache.set(path, cached);
+  }
+  return cached;
 }
 
 /** Flattens a nested token object into `{ '--k-…': value }` pairs. */

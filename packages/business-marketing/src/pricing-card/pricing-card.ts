@@ -1,9 +1,7 @@
 import { KernoElement, css, define, emit, prop, type PropertyValues } from '@kerno/core';
-import '@kerno/effects/surface/define';
-import type { CornerKind, ElevationLevel, KSurface } from '@kerno/effects';
-import '@kerno/primitives/badge/define';
-import '@kerno/primitives/button/define';
-import '@kerno/primitives/text/define';
+import type { ElevationLevel } from '@kerno/effects/elevation';
+import type { CornerKind } from '@kerno/effects/shape';
+import type { KSurface } from '@kerno/effects/surface';
 import { token } from '@kerno/tokens';
 
 const pricingCardStyles = css`
@@ -23,7 +21,7 @@ const pricingCardStyles = css`
   }
 
   :host([featured]) .surface {
-    --k-surface-stroke: ${token('color.accent.default')};
+    --k-surface-border-color: ${token('color.accent.default')};
   }
 
   .wrap {

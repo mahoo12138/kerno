@@ -1,0 +1,58 @@
+{
+  "name": "@kerno/tiles",
+  "version": "0.6.0",
+  "description": "Kerno cell-spanning Start tile grid, drag-and-drop reordering, 3D turnstile entrance, and launch choreography.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahoo12138/kerno.git",
+    "directory": "packages/tiles"
+  },
+  "homepage": "https://github.com/mahoo12138/kerno#readme",
+  "bugs": {
+    "url": "https://github.com/mahoo12138/kerno/issues"
+  },
+  "keywords": [
+    "kerno",
+    "web-components",
+    "tiles",
+    "live-tiles",
+    "fluent",
+    "drag-and-drop"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/define.js",
+    "./src/define.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "source": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./define": {
+      "types": "./dist/define.d.ts",
+      "source": "./src/define.ts",
+      "default": "./dist/define.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "build": "tsc -b && node ../../scripts/build-package.mjs"
+  },
+  "dependencies": {
+    "@kerno/core": "workspace:^",
+    "@kerno/effects": "workspace:^",
+    "@kerno/tokens": "workspace:^"
+  }
+}

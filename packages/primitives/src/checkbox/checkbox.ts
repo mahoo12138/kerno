@@ -6,7 +6,7 @@ import {
 } from '@kerno/core';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '../icon/registry.js';
+import { setIcon } from '../icon/registry.js';
 import { checkboxStyles } from './checkbox.styles.js';
 
 export type CheckboxSize = 'sm' | 'md' | 'lg';
@@ -42,6 +42,7 @@ export class KCheckbox extends FormAssociatedElement {
   #base!: HTMLDivElement;
   #control!: HTMLButtonElement;
   #indicator!: HTMLSpanElement;
+  #lastIcon = '';
   #defaultChecked = false;
   #defaultCaptured = false;
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
@@ -108,7 +109,10 @@ export class KCheckbox extends FormAssociatedElement {
     this.#control.setAttribute('aria-required', this.required ? 'true' : 'false');
 
     const iconName = this.indeterminate ? 'minus' : 'check';
-    this.#indicator.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon(iconName) ?? ''}</svg>`;
+    if (iconName !== this.#lastIcon) {
+      this.#lastIcon = iconName;
+      setIcon(this.#indicator, iconName);
+    }
 
     if (
       changed.has('shape') ||

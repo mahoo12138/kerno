@@ -10,4 +10,6 @@ export {
   getIcon,
   hasIcon,
   listIcons,
+  createIconSvg,
+  setIcon,
 } from './registry.js';

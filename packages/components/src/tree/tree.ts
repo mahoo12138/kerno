@@ -7,7 +7,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { attachTactileFeedback } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { treeItemStyles, treeStyles } from './tree.styles.js';
 
 export type TreeSelectionMode = 'single' | 'multiple' | 'none';
@@ -178,11 +178,7 @@ export class KTreeItem extends KernoElement {
     this.#checkBtn.disabled = this.disabled;
     const ariaChecked = this.indeterminate ? 'mixed' : this.checked ? 'true' : 'false';
     this.#checkBtn.setAttribute('aria-checked', ariaChecked);
-    this.#checkBtn.innerHTML = this.indeterminate
-      ? `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('minus') ?? ''}</svg>`
-      : this.checked
-        ? `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('check') ?? ''}</svg>`
-        : '';
+    setIcon(this.#checkBtn, this.indeterminate ? 'minus' : this.checked ? 'check' : null);
   }
 
   #syncLabel(): void {
@@ -196,7 +192,7 @@ export class KTreeItem extends KernoElement {
     this.#toggle.classList.toggle('leaf', !branch);
     this.#toggle.classList.toggle('spinning', this.loading);
     const iconName = this.loading ? 'loader' : 'chevron-right';
-    this.#toggle.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon(iconName) ?? ''}</svg>`;
+    setIcon(this.#toggle, iconName);
 
     if (branch) {
       this.#row.setAttribute('aria-expanded', this.expanded ? 'true' : 'false');

@@ -1,5 +1,9 @@
 import { isServer, type ReactiveController, type ReactiveControllerHost } from '@kerno/core';
-import { shouldCutBackdropWithClipPath, type AcrylicMaterialParams } from '../acrylic/index.js';
+import {
+  resolveAcrylicParams,
+  shouldCutBackdropWithClipPath,
+  type AcrylicMaterialParams,
+} from '../acrylic/index.js';
 import {
   elevationToken,
   normalizeElevation,
@@ -42,6 +46,14 @@ export interface SurfaceControllerConfig {
   onEnvironmentChange?(): void;
 }
 
+interface CachedSurfaceScene {
+  readonly paintLeft: number;
+  readonly paintTop: number;
+  readonly paintW: number;
+  readonly paintH: number;
+  readonly state: SurfaceRenderState;
+}
+
 /**
  * Coordinates geometry clipping, HiDPI canvas sizing, visibility throttling,
  * and frame-batched layer rendering for a host element.
@@ -56,8 +68,11 @@ export class SurfaceController implements ReactiveController {
   #height = 0;
   #visible = true;
   #dirty = false;
+  #sceneDirty = true;
+  #cachedScene: CachedSurfaceScene | null = null;
   #paintCount = 0;
   #lastGeometryKey = '';
+  #lastShadowKey = '';
 
   constructor(host: ReactiveControllerHost & HTMLElement) {
     this.host = host;
@@ -83,8 +98,7 @@ export class SurfaceController implements ReactiveController {
 
   bind(config: SurfaceControllerConfig): void {
     this.#config = config;
-    this.#measureFallback();
-    this.invalidate();
+    this.invalidate(true);
   }
 
   hostConnected(): void {
@@ -99,7 +113,7 @@ export class SurfaceController implements ReactiveController {
         if (w !== this.#width || h !== this.#height) {
           this.#width = w;
           this.#height = h;
-          this.invalidate();
+          this.invalidate(true);
         }
       });
       this.#resizeObserver.observe(this.host);
@@ -120,16 +134,15 @@ export class SurfaceController implements ReactiveController {
     if (!this.#stopEnvObserver) {
       this.#stopEnvObserver = observeSurfaceEnvironment(this.host, () => {
         this.#config?.onEnvironmentChange?.();
-        this.invalidate();
+        this.invalidate(true);
       });
     }
 
-    this.#measureFallback();
-    this.invalidate();
+    this.invalidate(true);
   }
 
   hostUpdated(): void {
-    this.invalidate();
+    this.invalidate(true);
   }
 
   hostDisconnected(): void {
@@ -141,6 +154,9 @@ export class SurfaceController implements ReactiveController {
     this.#stopEnvObserver?.();
     this.#stopEnvObserver = null;
     this.#lastGeometryKey = '';
+    this.#lastShadowKey = '';
+    this.#cachedScene = null;
+    this.#sceneDirty = true;
     const layers = this.#config?.getLayers?.() ?? defaultSurfaceLayers;
     for (const layer of layers) layer.destroy?.();
   }
@@ -156,15 +172,23 @@ export class SurfaceController implements ReactiveController {
     }
   }
 
-  /** Requests a coalesced redraw on the next animation frame. */
-  invalidate(): void {
+  /**
+   * Requests a coalesced redraw on the next animation frame.
+   *
+   * Pass `sceneChanged = false` for pointer-only animations (such as 60/120fps
+   * Reveal Highlight tracking and press waves) to reuse cached `Path2D` contours,
+   * resolved CSS tokens, and the Gaussian-blurred knockout `shadowCanvas`.
+   */
+  invalidate(sceneChanged = true): void {
     this.#dirty = true;
+    if (sceneChanged) this.#sceneDirty = true;
     if (!this.#visible) return;
     scheduleFrame(this.#paintTask);
   }
 
   /** Immediately executes a paint pass if dirty or forced. */
   paintNow(): void {
+    this.#sceneDirty = true;
     cancelFrame(this.#paintTask);
     this.#paintTask();
   }
@@ -187,6 +211,30 @@ export class SurfaceController implements ReactiveController {
 
     this.#dirty = false;
     const cfg = this.#config;
+    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+
+    // Fast path for 60/120fps Reveal pointer frames: reuse cached contours, styles, and shadowCanvas.
+    if (
+      !this.#sceneDirty &&
+      this.#cachedScene &&
+      this.#cachedScene.state.width === w &&
+      this.#cachedScene.state.height === h &&
+      this.#cachedScene.state.dpr === dpr
+    ) {
+      const { paintLeft, paintTop, paintW, paintH, state } = this.#cachedScene;
+      const ctx = cfg.canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.setTransform(dpr, 0, 0, dpr, -paintLeft * dpr, -paintTop * dpr);
+      ctx.clearRect(paintLeft, paintTop, paintW, paintH);
+      const layers = cfg.getLayers?.() ?? defaultSurfaceLayers;
+      for (const layer of layers) {
+        layer.draw(ctx, state);
+      }
+      this.#paintCount++;
+      return;
+    }
+
+    this.#sceneDirty = false;
     const shape = readElementShapeCss(this.host, w, h, cfg.getShape());
     const roundedOnly = isRoundedOnly(shape);
     const acrylic = cfg.getAcrylic();
@@ -223,7 +271,10 @@ export class SurfaceController implements ReactiveController {
     // 1. Geometry clip, backdrop mask & border-radius sync (cached to avoid
     //    re-decoding SVG data URLs during 60fps Reveal hover repaints).
     const clipCss = roundedOnly ? '' : toClipPath(w, h, shape);
-    const geometryKey = `${w}|${h}|${paintLeft},${paintTop},${paintW},${paintH}|${acrylic ? 1 : 0}|${roundedOnly ? `${shape.topLeft.radius},${shape.topRight.radius},${shape.bottomRight.radius},${shape.bottomLeft.radius}` : clipCss}`;
+    const shapeFingerprint = roundedOnly
+      ? `${shape.topLeft.radius},${shape.topRight.radius},${shape.bottomRight.radius},${shape.bottomLeft.radius}`
+      : clipCss;
+    const geometryKey = `${w}|${h}|${paintLeft},${paintTop},${paintW},${paintH}|${acrylic ? 1 : 0}|${shapeFingerprint}`;
     if (geometryKey !== this.#lastGeometryKey) {
       this.#lastGeometryKey = geometryKey;
       const syncBox = (el: HTMLElement): void => {
@@ -292,16 +343,11 @@ export class SurfaceController implements ReactiveController {
     }
 
     // 2. Elevation sync
-    // Rounded shapes use compositor-friendly box-shadow on the full-host canvas
-    // element; non-rectangular shapes paint an outer knockout shadow onto the
-    // sibling shadowCanvas so `:host` NEVER receives CSS `filter` (which would
-    // break `backdrop-filter` on Acrylic).
     const elevation = normalizeElevation(cfg.getElevation());
     const nextShadow = elevation === 0 || !roundedOnly ? 'none' : elevationToken(elevation);
     if (cfg.canvas.style.boxShadow !== nextShadow) cfg.canvas.style.boxShadow = nextShadow;
 
     // 3. HiDPI Canvas draw
-    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
     const canvas = cfg.canvas;
     const targetW = Math.max(1, Math.round(paintW * dpr));
     const targetH = Math.max(1, Math.round(paintH * dpr));
@@ -327,8 +373,23 @@ export class SurfaceController implements ReactiveController {
     }
 
     if (cfg.shadowCanvas) {
-      this.#paintShadowCanvas(cfg.shadowCanvas, w, h, dpr, fillPath, roundedOnly ? 0 : elevation);
+      const effectiveShadowElevation = roundedOnly ? 0 : elevation;
+      const shadowLayers =
+        effectiveShadowElevation > 0
+          ? resolveShadowLayers(this.host, effectiveShadowElevation)
+          : [];
+      const shadowKey =
+        shadowLayers.length === 0
+          ? 'none'
+          : `${w}|${h}|${dpr}|${shapeFingerprint}|${shadowLayers.map((l) => `${l.offsetX},${l.offsetY},${l.blur},${l.color}`).join(';')}`;
+      if (shadowKey !== this.#lastShadowKey) {
+        this.#lastShadowKey = shadowKey;
+        this.#paintShadowCanvas(cfg.shadowCanvas, w, h, dpr, fillPath, shadowLayers);
+      }
     }
+
+    const acrylicOverrides = cfg.getAcrylicOverrides?.();
+    const acrylicParams = acrylic ? resolveAcrylicParams(this.host, acrylicOverrides) : undefined;
 
     const state: SurfaceRenderState = {
       host: this.host,
@@ -344,8 +405,11 @@ export class SurfaceController implements ReactiveController {
       fillColor: cfg.getFillColor(),
       strokeColor: cfg.getStrokeColor(),
       acrylic,
-      acrylicOverrides: cfg.getAcrylicOverrides?.(),
+      acrylicOverrides,
+      ...(acrylicParams ? { acrylicParams } : {}),
     };
+
+    this.#cachedScene = { paintLeft, paintTop, paintW, paintH, state };
 
     const layers = cfg.getLayers?.() ?? defaultSurfaceLayers;
     for (const layer of layers) {
@@ -360,9 +424,8 @@ export class SurfaceController implements ReactiveController {
     h: number,
     dpr: number,
     fillPath: Path2D,
-    elevation: number,
+    layers: readonly { offsetX: number; offsetY: number; blur: number; color: string }[],
   ): void {
-    const layers = elevation > 0 ? resolveShadowLayers(this.host, elevation) : [];
     if (layers.length === 0) {
       shadowCanvas.hidden = true;
       return;

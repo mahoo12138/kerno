@@ -1,3 +1,5 @@
+import '@kerno/effects/surface/define';
+import '@kerno/primitives/badge/define';
 import { defineBentoGrid, KBentoGrid, KBentoItem } from './bento-grid.js';
 
 defineBentoGrid();

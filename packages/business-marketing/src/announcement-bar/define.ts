@@ -1,3 +1,5 @@
+import '@kerno/effects/surface/define';
+import '@kerno/primitives/badge/define';
 import { defineAnnouncementBar, KAnnouncementBar } from './announcement-bar.js';
 
 defineAnnouncementBar();

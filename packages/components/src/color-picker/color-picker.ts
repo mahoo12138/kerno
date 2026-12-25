@@ -1,21 +1,16 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
   prop,
   setLabels,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
 import type { KButton } from '@kerno/primitives/button';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import type { KInput } from '@kerno/primitives/input';
 import type { KNumberInput } from '@kerno/primitives/number-input';
 import {
@@ -250,10 +245,10 @@ export class KColorPicker extends FormAssociatedElement {
 
     const moreChevron = this.renderRoot.querySelector('.more-chevron');
     if (moreChevron) {
-      moreChevron.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-down') ?? ''}</svg>`;
+      setIcon(moreChevron, 'chevron-down');
     }
     this.#setCopyIcon(false);
-    this.#eyeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('pipette') ?? ''}</svg>`;
+    setIcon(this.#eyeBtn, 'pipette');
 
     // 2D Hue (X) × Saturation (Y, top=100%, bottom=0%) chromatic stage
     this.#bindDrag(
@@ -543,7 +538,7 @@ export class KColorPicker extends FormAssociatedElement {
   }
 
   #setCopyIcon(copied: boolean): void {
-    this.#readoutIcon.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon(copied ? 'check' : 'copy') ?? ''}</svg>`;
+    setIcon(this.#readoutIcon, copied ? 'check' : 'copy');
   }
 
   #bindDrag(
@@ -841,8 +836,6 @@ export class KColorInput extends FormAssociatedElement {
   @prop({ type: Boolean, reflect: true }) accessor open = false;
   @prop({ attribute: false }) accessor swatches: readonly string[] = [];
 
-  readonly #overlayId = uniqueId('k-colorinput');
-
   #control!: HTMLDivElement;
   #swatchBtn!: HTMLButtonElement;
   #swatchFill!: HTMLSpanElement;
@@ -852,9 +845,6 @@ export class KColorInput extends FormAssociatedElement {
   #panel!: HTMLDivElement;
   #picker!: KColorPicker;
 
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
 
@@ -862,10 +852,16 @@ export class KColorInput extends FormAssociatedElement {
     getTarget: () => this.#control ?? null,
     getKind: () => this.shape,
   });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#control,
+    onRequestClose: () => {
+      this.open = false;
+    },
+  });
 
   constructor() {
     super();
-    // Forward host aria-label / aria-labelledby / <label for> to the focused inner input.
     new AriaForwardingController(this, { getTarget: () => this.#input });
   }
 
@@ -875,11 +871,6 @@ export class KColorInput extends FormAssociatedElement {
       this.#defaultCaptured = true;
     }
     super.connectedCallback();
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.#cleanupOverlay();
   }
 
   override formResetCallback(): void {
@@ -897,8 +888,8 @@ export class KColorInput extends FormAssociatedElement {
     this.#clearBtn = this.renderRoot.querySelector('.clear-btn') as HTMLButtonElement;
     this.#panel = this.renderRoot.querySelector('.panel') as HTMLDivElement;
 
-    this.#eyeBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('pipette') ?? ''}</svg>`;
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(this.#eyeBtn, 'pipette');
+    setIcon(this.#clearBtn, 'close');
 
     this.#picker = new KColorPicker();
     this.#picker.bare = true;
@@ -1025,63 +1016,7 @@ export class KColorInput extends FormAssociatedElement {
 
     this.#syncFormAndValidity();
     this.#shapeOutline.sync();
-
-    if (this.open && !this.#wasOpen && !disabled && !this.readonly) {
-      this.#openOverlay();
-    } else if ((!this.open || disabled || this.readonly) && this.#wasOpen) {
-      this.#closeOverlay();
-    }
-    this.#wasOpen = this.open && !disabled && !this.readonly;
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#panel.classList.remove('closing');
-    }
-    enterTopLayer(this.#panel);
-    this.#stopPosition = autoPosition(this.#control, this.#panel, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#panel,
-      trigger: this.#control,
-      trapFocus: false,
-      restoreFocus: false,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, false);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#panel.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#panel, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
+    this.#overlay.sync(this.open && !disabled && !this.readonly);
   }
 
   #syncFormAndValidity(): void {

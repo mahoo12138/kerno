@@ -7,7 +7,7 @@ import {
   type PropertyValues,
 } from '@kerno/core';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { paginationStyles } from './pagination.styles.js';
 
 export type PaginationSize = 'sm' | 'md' | 'lg';
@@ -167,7 +167,7 @@ export class KPagination extends KernoElement {
         this.#createNavItem(
           1,
           this.#localize.term('firstPage'),
-          `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevrons-left') ?? ''}</svg>`,
+          'chevrons-left',
           this.disabled || current <= 1,
         ),
       );
@@ -177,7 +177,7 @@ export class KPagination extends KernoElement {
       this.#createNavItem(
         Math.max(1, current - 1),
         this.#localize.term('previousPage'),
-        `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-left') ?? ''}</svg>`,
+        'chevron-left',
         this.disabled || current <= 1,
       ),
     );
@@ -201,7 +201,7 @@ export class KPagination extends KernoElement {
         const span = document.createElement('span');
         span.className = 'ellipsis';
         span.setAttribute('aria-hidden', 'true');
-        span.innerHTML = `<svg viewBox="0 0 16 16">${getIcon('more-horizontal') ?? ''}</svg>`;
+        setIcon(span, 'more-horizontal');
         li.append(span);
       }
       frag.append(li);
@@ -211,7 +211,7 @@ export class KPagination extends KernoElement {
       this.#createNavItem(
         Math.min(count, current + 1),
         this.#localize.term('nextPage'),
-        `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevron-right') ?? ''}</svg>`,
+        'chevron-right',
         this.disabled || current >= count,
       ),
     );
@@ -221,7 +221,7 @@ export class KPagination extends KernoElement {
         this.#createNavItem(
           count,
           this.#localize.term('lastPage'),
-          `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('chevrons-right') ?? ''}</svg>`,
+          'chevrons-right',
           this.disabled || current >= count,
         ),
       );
@@ -245,7 +245,12 @@ export class KPagination extends KernoElement {
     }
   }
 
-  #createNavItem(targetPage: number, label: string, svg: string, disabled: boolean): HTMLLIElement {
+  #createNavItem(
+    targetPage: number,
+    label: string,
+    iconName: string,
+    disabled: boolean,
+  ): HTMLLIElement {
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -254,7 +259,7 @@ export class KPagination extends KernoElement {
     btn.dataset.page = String(targetPage);
     btn.setAttribute('aria-label', label);
     btn.disabled = disabled;
-    btn.innerHTML = svg;
+    setIcon(btn, iconName);
     li.append(btn);
     return li;
   }

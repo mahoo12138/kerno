@@ -1,16 +1,5 @@
-import {
-  KernoElement,
-  autoPosition,
-  emit,
-  enterTopLayer,
-  exitTopLayer,
-  overlayManager,
-  prop,
-  uniqueId,
-  type Placement,
-  type PropertyValues,
-} from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { KernoElement, emit, prop, type Placement, type PropertyValues } from '@kerno/core';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { hoverCardStyles } from './hover-card.styles.js';
 
 /**
@@ -40,21 +29,25 @@ export class KHoverCard extends KernoElement {
   @prop({ type: Boolean, reflect: true }) accessor acrylic = false;
   @prop({ type: Boolean, reflect: true }) accessor disabled = false;
 
-  readonly #overlayId = uniqueId('k-hovercard');
-
   #trigger!: HTMLSpanElement;
   #card!: HTMLDivElement;
 
-  #wasOpen = false;
   #openTimer: ReturnType<typeof setTimeout> | null = null;
   #closeTimer: ReturnType<typeof setTimeout> | null = null;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
+
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#card,
+    getAnchor: () => this.#trigger,
+    getPlacement: () => this.placement,
+    getOffset: () => this.offset,
+    onRequestClose: () => {
+      this.open = false;
+    },
+  });
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.#clearTimers();
-    this.#cleanupOverlay();
   }
 
   protected override setup(): void {
@@ -76,12 +69,9 @@ export class KHoverCard extends KernoElement {
     if (this.disabled && this.open) {
       this.open = false;
     }
-    if (this.open && !this.#wasOpen && !this.disabled) {
-      this.#openOverlay();
-    } else if ((!this.open || this.disabled) && this.#wasOpen) {
-      this.#closeOverlay();
-    }
-    this.#wasOpen = this.open && !this.disabled;
+    const state = this.#overlay.sync(this.open && !this.disabled);
+    if (state === 'opened') emit(this, 'k-open', {});
+    else if (state === 'closed') emit(this, 'k-close', {});
   }
 
   #clearTimers(): void {
@@ -133,57 +123,5 @@ export class KHoverCard extends KernoElement {
       this.#closeTimer = null;
       this.open = false;
     }, delay);
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#card.classList.remove('closing');
-    }
-    enterTopLayer(this.#card);
-    this.#stopPosition = autoPosition(this.#trigger, this.#card, {
-      placement: this.placement,
-      offset: this.offset,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#card,
-      trigger: this.#trigger,
-      trapFocus: false,
-      restoreFocus: false,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#card, { y: -4 }, { duration: 'fast' });
-    emit(this, 'k-open', {});
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, false);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#card.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#card, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#card.classList.remove('closing');
-      exitTopLayer(this.#card);
-      this.#exitAnim = null;
-    });
-    emit(this, 'k-close', {});
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#card);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
   }
 }

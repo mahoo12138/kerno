@@ -1,10 +1,6 @@
-import {
-  bezierAt,
-  parseEasing,
-  prefersReducedMotion,
-  type CubicBezierTuple,
-  type SurfaceMotionState,
-} from '@kerno/effects';
+import { prefersReducedMotion } from '@kerno/core';
+import { bezierAt, parseEasing, type CubicBezierTuple } from '@kerno/effects/motion';
+import type { SurfaceMotionState } from '@kerno/effects/surface';
 import { parseTime, parseTimeout } from './delay.js';
 import { shared } from './shared.js';
 

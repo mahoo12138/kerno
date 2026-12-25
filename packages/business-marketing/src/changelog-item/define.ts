@@ -1,3 +1,5 @@
+import '@kerno/effects/surface/define';
+import '@kerno/primitives/badge/define';
 import { defineChangelogItem, KChangelogItem } from './changelog-item.js';
 
 defineChangelogItem();

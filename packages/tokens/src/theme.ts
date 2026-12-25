@@ -71,7 +71,12 @@ export type BuiltInThemeName = 'light' | 'dark' | 'auto';
 
 type StyleRoot = Document | ShadowRoot;
 
-const injected = new WeakMap<StyleRoot, Map<string, CSSStyleSheet>>();
+interface InjectedThemeEntry {
+  readonly sheet: CSSStyleSheet;
+  refs: number;
+}
+
+const injected = new WeakMap<StyleRoot, Map<string, InjectedThemeEntry>>();
 
 function styleRootOf(el: Element): StyleRoot {
   const root = el.getRootNode();
@@ -84,7 +89,8 @@ function styleRootOf(el: Element): StyleRoot {
  * - A built-in name (`'light' | 'dark' | 'auto'`) only sets the attribute and
  *   relies on `@kerno/tokens/tokens.css` being loaded.
  * - A `Theme` object is also serialized into a constructable stylesheet adopted
- *   by the target's document or shadow root (once per theme name per root).
+ *   by the target's document or shadow root (once per theme name per root) and
+ *   reclaimed when all matching consumers restore.
  *
  * Themes nest: any descendant may apply a different theme.
  *
@@ -94,18 +100,24 @@ export function applyTheme(theme: Theme | BuiltInThemeName, target?: Element): (
   if (typeof document === 'undefined') return () => {};
   const el = target ?? document.documentElement;
   const previous = el.getAttribute(THEME_ATTRIBUTE);
+  let customRoot: StyleRoot | null = null;
+  let customName: string | null = null;
 
   if (typeof theme !== 'string') {
     const root = styleRootOf(el);
-    let sheets = injected.get(root);
-    if (!sheets) injected.set(root, (sheets = new Map()));
-    let sheet = sheets.get(theme.name);
-    if (!sheet) {
-      sheet = new CSSStyleSheet();
-      sheets.set(theme.name, sheet);
+    customRoot = root;
+    customName = theme.name;
+    let entries = injected.get(root);
+    if (!entries) injected.set(root, (entries = new Map()));
+    let entry = entries.get(theme.name);
+    if (!entry) {
+      const sheet = new CSSStyleSheet();
+      entry = { sheet, refs: 0 };
+      entries.set(theme.name, entry);
       root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
     }
-    sheet.replaceSync(themeToCss(theme));
+    entry.refs++;
+    entry.sheet.replaceSync(themeToCss(theme));
   }
 
   const themeName = typeof theme === 'string' ? theme : theme.name;
@@ -118,9 +130,27 @@ export function applyTheme(theme: Theme | BuiltInThemeName, target?: Element): (
     }),
   );
 
+  let disposed = false;
   return () => {
+    if (disposed) return;
+    disposed = true;
     if (previous === null) el.removeAttribute(THEME_ATTRIBUTE);
     else el.setAttribute(THEME_ATTRIBUTE, previous);
+
+    if (customRoot && customName) {
+      const entries = injected.get(customRoot);
+      const entry = entries?.get(customName);
+      if (entry) {
+        entry.refs--;
+        if (entry.refs <= 0) {
+          entries!.delete(customName);
+          customRoot.adoptedStyleSheets = customRoot.adoptedStyleSheets.filter(
+            (s) => s !== entry.sheet,
+          );
+        }
+      }
+    }
+
     el.dispatchEvent(
       new CustomEvent('k-theme-change', {
         bubbles: true,

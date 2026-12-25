@@ -1,5 +1,5 @@
 import { KernoElement, LocalizeController, prop, type PropertyValues } from '@kerno/core';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
 import { emptyStateStyles } from './empty-state.styles.js';
 
 /**
@@ -42,8 +42,9 @@ export class KEmptyState extends KernoElement {
   }
 
   protected override update(_changed: PropertyValues): void {
-    const svg = getIcon(this.icon) ?? getIcon('info') ?? '';
-    this.#iconEl.innerHTML = `<svg viewBox="0 0 16 16">${svg}</svg>`;
+    if (!setIcon(this.#iconEl, this.icon)) {
+      setIcon(this.#iconEl, 'info');
+    }
     this.#titleEl.textContent = this.title || this.#localize.term('noData');
     this.#descEl.textContent = this.description;
   }

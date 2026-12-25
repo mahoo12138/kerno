@@ -10,7 +10,6 @@
     { "path": "../core" },
     { "path": "../tokens" },
     { "path": "../effects" },
-    { "path": "../primitives" },
-    { "path": "../components" }
+    { "path": "../primitives" }
   ]
 }

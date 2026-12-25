@@ -1,3 +1,5 @@
+import '@kerno/effects/surface/define';
+import '@kerno/primitives/badge/define';
 import { defineSleepStageBar, KSleepStageBar } from './sleep-stage-bar.js';
 
 defineSleepStageBar();

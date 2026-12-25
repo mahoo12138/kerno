@@ -14,7 +14,17 @@ const BUDGETS_PATH = join(__dirname, 'size-budgets.json');
 const CHECK_MODE = process.argv.includes('--check');
 const SKIP_COMPONENTS = process.argv.includes('--packages-only');
 
-const WORKSPACE_PACKAGES = ['tokens', 'core', 'effects', 'primitives', 'components'];
+const WORKSPACE_PACKAGES = [
+  'tokens',
+  'core',
+  'effects',
+  'primitives',
+  'components',
+  'tiles',
+  'charts',
+  'business-health',
+  'business-marketing',
+];
 
 function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, 'utf8'));
@@ -130,7 +140,15 @@ async function main() {
         continue;
       }
       if (typeof target === 'object' && target !== null && typeof target.default === 'string') {
-        if (dir === 'effects' || dir === 'primitives' || dir === 'components') {
+        if (
+          dir === 'effects' ||
+          dir === 'primitives' ||
+          dir === 'components' ||
+          dir === 'tiles' ||
+          dir === 'charts' ||
+          dir === 'business-health' ||
+          dir === 'business-marketing'
+        ) {
           componentTargets.push({
             name: `${pkg.name}/${subpath.replace(/^\.\//, '')}`,
             pkg: pkg.name,

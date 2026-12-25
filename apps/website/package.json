@@ -10,10 +10,12 @@
   "dependencies": {
     "@kerno/business-health": "workspace:^",
     "@kerno/business-marketing": "workspace:^",
+    "@kerno/charts": "workspace:^",
     "@kerno/components": "workspace:^",
     "@kerno/core": "workspace:^",
     "@kerno/effects": "workspace:^",
     "@kerno/primitives": "workspace:^",
+    "@kerno/tiles": "workspace:^",
     "@kerno/tokens": "workspace:^"
   }
 }

@@ -4,6 +4,9 @@ import './studio.css';
 import '@kerno/effects/define';
 import '@kerno/primitives/define';
 import '@kerno/components/define';
+import '@kerno/tiles/define';
+import '@kerno/charts/define';
+import type { KRingProgress, RingSectionHoverDetail } from '@kerno/charts';
 import {
   toast,
   type CascaderOption,
@@ -30,27 +33,23 @@ import {
   type KMultiSelect,
   type KNav,
   type KPagination,
-  type KRingProgress,
   type KScrollbar,
   type KScrollView,
   type KSegmentedControl,
   type KStepper,
   type KTable,
   type KTagsInput,
-  type KTile,
-  type KTileGroup,
   type KTimeline,
   type KTimePicker,
   type KTree,
   type KTreeItem,
   type KUpload,
   type MarkerEventDetail,
-  type RingSectionHoverDetail,
   type ScrollbarVariant,
-  type TileReorderDetail,
   type ToastPlacement,
   type TrackClickMode,
 } from '@kerno/components';
+import type { KTile, KTileGroup, TileReorderDetail } from '@kerno/tiles';
 import {
   fadeIn,
   scaleIn,

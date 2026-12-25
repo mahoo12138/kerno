@@ -1,6 +1,6 @@
 import { KernoElement, prop, type PropertyValues } from '@kerno/core';
 import { iconStyles } from './icon.styles.js';
-import { getIcon, loadExtendedIcons, onIconRegistered, type BuiltinIconName } from './registry.js';
+import { loadExtendedIcons, onIconRegistered, setIcon, type BuiltinIconName } from './registry.js';
 
 export type IconSize = 'sm' | 'md' | 'lg' | (string & {});
 export type IconName = BuiltinIconName | (string & {});
@@ -85,17 +85,11 @@ export class KIcon extends KernoElement {
   }
 
   #renderGlyph(): void {
-    const raw = this.name ? getIcon(this.name) : undefined;
-    if (!raw) {
-      this.#glyph.innerHTML = '';
-      if (this.name) void loadExtendedIcons();
-      return;
-    }
-    if (raw.startsWith('<svg')) {
-      this.#glyph.innerHTML = raw;
-      this.#glyph.firstElementChild?.setAttribute('part', 'svg');
-    } else {
-      this.#glyph.innerHTML = `<svg part="svg" viewBox="0 0 16 16" aria-hidden="true" focusable="false">${raw}</svg>`;
+    const svg = setIcon(this.#glyph, this.name);
+    if (svg) {
+      svg.setAttribute('part', 'svg');
+    } else if (this.name) {
+      void loadExtendedIcons();
     }
   }
 }

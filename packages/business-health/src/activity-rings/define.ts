@@ -1,3 +1,4 @@
+import '@kerno/effects/surface/define';
 import { defineActivityRings, KActivityRings } from './activity-rings.js';
 
 defineActivityRings();

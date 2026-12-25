@@ -1,22 +1,18 @@
 import {
   AriaForwardingController,
   FormAssociatedElement,
-  autoPosition,
   emit,
-  enterTopLayer,
-  exitTopLayer,
   isComposing,
-  overlayManager,
   prop,
   setLabels,
-  uniqueId,
   type PropertyValues,
 } from '@kerno/core';
-import { fadeOut, slideIn, type MotionHandle } from '@kerno/effects/motion';
+import { FloatingOverlayController } from '@kerno/effects/motion';
 import { attachDelegatedTactile } from '@kerno/effects/pressure';
 import type { CornerKind } from '@kerno/effects/shape';
 import { LazyShapeOutlineController } from '@kerno/effects/shape/lazy';
-import { getIcon } from '@kerno/primitives/icon';
+import { setIcon } from '@kerno/primitives/icon';
+import { fillHighlight } from '../_shared/dom.js';
 import { tagsInputStyles } from './tags-input.styles.js';
 
 export type TagsInputSize = 'sm' | 'md' | 'lg';
@@ -65,8 +61,6 @@ export class KTagsInput extends FormAssociatedElement {
   @prop({ type: Boolean, reflect: true }) accessor readonly = false;
   @prop({ type: Boolean, reflect: true }) accessor open = false;
 
-  readonly #overlayId = uniqueId('k-tags');
-
   #control!: HTMLDivElement;
   #pills!: HTMLDivElement;
   #input!: HTMLInputElement;
@@ -77,9 +71,6 @@ export class KTagsInput extends FormAssociatedElement {
   #tags: string[] = [];
   #filteredSuggestions: string[] = [];
   #activeIndex = -1;
-  #wasOpen = false;
-  #stopPosition: (() => void) | null = null;
-  #exitAnim: MotionHandle | null = null;
   #cleanupTactile: (() => void) | null = null;
   #defaultValue = '';
   #defaultCaptured = false;
@@ -87,6 +78,16 @@ export class KTagsInput extends FormAssociatedElement {
   readonly #shapeOutline = new LazyShapeOutlineController(this, {
     getTarget: () => this.#control ?? null,
     getKind: () => this.shape,
+  });
+  readonly #overlay = new FloatingOverlayController(this, {
+    getPanel: () => this.#panel,
+    getAnchor: () => this.#control,
+    onBeforePosition: (panel) => {
+      panel.style.width = `${Math.max(200, this.#control.getBoundingClientRect().width)}px`;
+    },
+    onRequestClose: () => {
+      this.open = false;
+    },
   });
 
   constructor() {
@@ -127,7 +128,6 @@ export class KTagsInput extends FormAssociatedElement {
     super.disconnectedCallback();
     this.#cleanupTactile?.();
     this.#cleanupTactile = null;
-    this.#cleanupOverlay();
   }
 
   override formResetCallback(): void {
@@ -147,7 +147,7 @@ export class KTagsInput extends FormAssociatedElement {
     this.#panel = this.renderRoot.querySelector('.panel') as HTMLDivElement;
     this.#sourceSlot = this.renderRoot.querySelector('.source-slot') as HTMLSlotElement;
 
-    this.#clearBtn.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${getIcon('close') ?? ''}</svg>`;
+    setIcon(this.#clearBtn, 'close');
 
     this.#control.addEventListener('click', (e) => {
       if (this.isDisabled) return;
@@ -267,12 +267,11 @@ export class KTagsInput extends FormAssociatedElement {
     this.#syncFormAndValidity();
     this.#shapeOutline.sync();
 
-    if (this.open && !this.#wasOpen && !disabled && !this.readonly) {
-      this.#openOverlay();
-    } else if ((!this.open || disabled || this.readonly) && this.#wasOpen) {
-      this.#closeOverlay();
+    const shouldOpen = this.open && !disabled && !this.readonly;
+    if (shouldOpen && !this.#overlay.isOpen) {
+      this.#renderSuggestions();
     }
-    this.#wasOpen = this.open && !disabled && !this.readonly;
+    this.#overlay.sync(shouldOpen);
   }
 
   #syncTagsFromValue(): void {
@@ -332,7 +331,7 @@ export class KTagsInput extends FormAssociatedElement {
       btn.className = 'suggestion';
       btn.setAttribute('role', 'option');
       btn.classList.toggle('active', idx === this.#activeIndex);
-      this.#fillHighlight(btn, item, q);
+      fillHighlight(btn, item, q);
       btn.addEventListener('pointerdown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
         this.#addTag(item);
@@ -346,7 +345,6 @@ export class KTagsInput extends FormAssociatedElement {
 
   #renderTags(): void {
     for (const existing of this.#pills.querySelectorAll('.tag')) existing.remove();
-    const closeSvg = getIcon('close') ?? '';
     const locked = this.isDisabled || this.readonly;
 
     for (const [idx, tag] of this.#tags.entries()) {
@@ -365,7 +363,7 @@ export class KTagsInput extends FormAssociatedElement {
         rm.type = 'button';
         rm.className = 'tag-remove';
         rm.setAttribute('aria-label', this.localize.term('remove', tag));
-        rm.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true">${closeSvg}</svg>`;
+        setIcon(rm, 'close');
         rm.addEventListener('click', (e) => {
           e.stopPropagation();
           this.#removeAt(idx);
@@ -430,78 +428,6 @@ export class KTagsInput extends FormAssociatedElement {
     });
     this.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
-  }
-
-  #openOverlay(): void {
-    if (this.#exitAnim) {
-      this.#exitAnim.cancel();
-      this.#exitAnim = null;
-      this.#panel.classList.remove('closing');
-    }
-    this.#renderSuggestions();
-    this.#panel.style.width = `${Math.max(200, this.#control.getBoundingClientRect().width)}px`;
-    enterTopLayer(this.#panel);
-    this.#stopPosition = autoPosition(this.#control, this.#panel, {
-      placement: 'bottom-start',
-      offset: 6,
-    });
-    overlayManager.add({
-      id: this.#overlayId,
-      content: this.#panel,
-      trigger: this.#control,
-      trapFocus: false,
-      restoreFocus: false,
-      closeOnEscape: true,
-      closeOnOutsideClick: true,
-      onRequestClose: () => {
-        this.open = false;
-      },
-    });
-    slideIn(this.#panel, { y: -4 }, { duration: 'fast' });
-  }
-
-  #closeOverlay(): void {
-    overlayManager.remove(this.#overlayId, false);
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    this.#panel.classList.add('closing');
-    this.#exitAnim = fadeOut(this.#panel, { duration: 'fast' });
-    void this.#exitAnim.finished.then(() => {
-      if (this.open) return;
-      this.#panel.classList.remove('closing');
-      exitTopLayer(this.#panel);
-      this.#exitAnim = null;
-    });
-  }
-
-  #cleanupOverlay(): void {
-    this.#exitAnim?.cancel();
-    this.#exitAnim = null;
-    this.#stopPosition?.();
-    this.#stopPosition = null;
-    exitTopLayer(this.#panel);
-    overlayManager.remove(this.#overlayId, false);
-    this.#wasOpen = false;
-  }
-
-  #fillHighlight(el: HTMLElement, text: string, query: string): void {
-    if (!query) {
-      el.textContent = text;
-      return;
-    }
-    const idx = text.toLowerCase().indexOf(query);
-    if (idx === -1) {
-      el.textContent = text;
-      return;
-    }
-    if (idx > 0) el.append(document.createTextNode(text.slice(0, idx)));
-    const mark = document.createElement('mark');
-    mark.className = 'match';
-    mark.textContent = text.slice(idx, idx + query.length);
-    el.append(mark);
-    if (idx + query.length < text.length) {
-      el.append(document.createTextNode(text.slice(idx + query.length)));
-    }
   }
 
   #syncFormAndValidity(): void {
