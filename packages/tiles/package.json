@@ -1,6 +1,6 @@
 {
   "name": "@kerno/tiles",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Kerno cell-spanning Start tile grid, drag-and-drop reordering, 3D turnstile entrance, and launch choreography.",
   "license": "MIT",
   "repository": {

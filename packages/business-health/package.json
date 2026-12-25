@@ -1,6 +1,6 @@
 {
   "name": "@kerno/business-health",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Kerno business Web Components for personal health, vitals, activity rings, sleep stages, and habit tracking.",
   "license": "MIT",
   "repository": {

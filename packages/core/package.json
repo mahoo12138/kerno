@@ -1,6 +1,6 @@
 {
   "name": "@kerno/core",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Kerno runtime: element base class, registration, events, forms and focus infrastructure.",
   "license": "MIT",
   "repository": {

@@ -28,7 +28,8 @@ function highlightTagInner(rawTag: string): string {
   out += `<span class="tok-tag">${esc(name ?? '')}</span>`;
 
   if (attrs) {
-    const attrRe = /([a-zA-Z_:@][\w:.-]*)(\s*=\s*)("[^"]*"|'[^']*'|\{[^}]*\})|([a-zA-Z_:@][\w:.-]+)/g;
+    const attrRe =
+      /([a-zA-Z_:@][\w:.-]*)(\s*=\s*)("[^"]*"|'[^']*'|\{[^}]*\})|([a-zA-Z_:@][\w:.-]+)/g;
     let last = 0;
     let match: RegExpExecArray | null;
     while ((match = attrRe.exec(attrs)) !== null) {
@@ -74,7 +75,12 @@ function highlightTs(code: string): string {
       out += highlightTagInner(m[3].slice(1, -1));
     } else if (m[4]) {
       const kw = m[4];
-      out += span(kw === 'true' || kw === 'false' || kw === 'null' || kw === 'undefined' ? 'number' : 'keyword', kw);
+      out += span(
+        kw === 'true' || kw === 'false' || kw === 'null' || kw === 'undefined'
+          ? 'number'
+          : 'keyword',
+        kw,
+      );
     } else if (m[5]) {
       out += span('number', m[5]);
     } else if (m[6]) {
@@ -112,7 +118,8 @@ function highlightHtml(code: string): string {
 }
 
 function highlightBash(code: string): string {
-  const re = /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b(?:pnpm|npm|yarn|npx|git|cd|add|install|dev|build|test)\b)|(--?[\w-]+)|(@[\w-]+\/[\w-]+)/g;
+  const re =
+    /(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b(?:pnpm|npm|yarn|npx|git|cd|add|install|dev|build|test)\b)|(--?[\w-]+)|(@[\w-]+\/[\w-]+)/g;
   let out = '';
   let last = 0;
   let m: RegExpExecArray | null;

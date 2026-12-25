@@ -1,6 +1,6 @@
 {
   "name": "@kerno/charts",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Kerno zero-dependency SVG data visualization components: Bar Chart, Distribution Bar, Ring Progress, and Sparkline.",
   "license": "MIT",
   "repository": {

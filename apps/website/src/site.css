@@ -886,7 +886,9 @@ pre,
   color: var(--k-color-fg-secondary);
   cursor: pointer;
   text-align: left;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .sidebar-subcat-btn:hover {
@@ -1405,7 +1407,11 @@ pre,
 }
 
 .tactile-demo-item[data-hovering] {
-  border-color: color-mix(in srgb, var(--k-color-accent-default) 45%, var(--k-color-stroke-default));
+  border-color: color-mix(
+    in srgb,
+    var(--k-color-accent-default) 45%,
+    var(--k-color-stroke-default)
+  );
 }
 
 .tactile-demo-item:focus-visible {

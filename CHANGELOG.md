@@ -4,6 +4,17 @@ All notable changes to Kerno are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and all `@kerno/*` packages follow [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-25
+
+### Features
+
+- feat(core,effects,components,tiles,charts): complete architecture and performance overhaul (`bb5cdaa`)
+- feat(components): add gutter mode (overlay, stable, auto) to k-scroll-view (`c21eec5`)
+
+### Maintenance
+
+- style(primitives,components): unify button and control borders with 1px Kerno style (`1ef2c36`)
+
 ## [0.6.0] - 2026-12-21
 
 ### Features
